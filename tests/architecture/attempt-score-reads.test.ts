@@ -36,9 +36,20 @@ describe("lecture du score d'une tentative", () => {
   it("le score brut n'est lu que par les lecteurs listés", () => {
     const rawReaders = sources
       .filter(({ source }) =>
-        /\b(?:participationScore|sessionScore)\(\s*"raw"\s*\)/.test(source),
+        /\b(?:participationScore|trainingSessionScore)\(\s*"raw"\s*\)/.test(
+          source,
+        ),
       )
       .map(({ path }) => path)
     expect(rawReaders.sort()).toEqual(Object.keys(RAW_READERS).sort())
+  }, 30_000)
+
+  // Le test précédent ne reconnaît que le littéral `"raw"` : un lecteur passé
+  // par une variable typée lui échapperait.
+  it("le lecteur s'écrit au point d'appel, jamais dans une variable typée", () => {
+    const offenders = sources
+      .filter(({ source }) => /\bScoreReader\b/.test(source))
+      .map(({ path }) => path)
+    expect(offenders).toEqual([])
   }, 30_000)
 })

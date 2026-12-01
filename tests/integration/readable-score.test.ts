@@ -14,8 +14,8 @@ import {
   participationAnswerCount,
   participationScore,
   participationScoreWithheldBy,
-  sessionAnswerCount,
-  sessionScore,
+  trainingSessionAnswerCount,
+  trainingSessionScore,
 } from "@/features/attempts/readable-score"
 import { createId } from "@/lib/ids"
 import { PASS_THRESHOLD } from "@/lib/score"
@@ -23,8 +23,8 @@ import { TEST_OBJECTIVE_ID } from "../helpers/objective"
 import { seedExam } from "../helpers/seed-exam"
 
 // La règle du score retenu, prouvée à l'interface de son module : chaque
-// lecteur (`{ mine }`, "owner", "raw") sur chaque tentative. Les DAL qui la
-// consomment ne prouvent plus que leur câblage.
+// lecteur (`{ viewer }`, "owner", "raw") sur chaque tentative. Les tests des
+// DAL qui la consomment ne prouvent que leur câblage.
 const DAY = 24 * 60 * 60 * 1000
 const OWNER = { id: createId(), role: "user" as const }
 const PEER = { id: createId(), role: "user" as const }
@@ -180,10 +180,10 @@ const participationScores = async (reader: ScoreReader, userId: string) => {
 }
 
 /** `{ nomSérie: score }` des séries d'OWNER, lues par `reader`. */
-const sessionScores = async (reader: ScoreReader) => {
+const sessionScores = async (reader: Exclude<ScoreReader, "owner">) => {
   const names = new Map(Object.entries(series).map(([name, id]) => [id, name]))
   const rows = await db
-    .select({ id: trainingSessions.id, score: sessionScore(reader) })
+    .select({ id: trainingSessions.id, score: trainingSessionScore(reader) })
     .from(trainingSessions)
     .where(eq(trainingSessions.userId, OWNER.id))
   return Object.fromEntries(rows.map((r) => [names.get(r.id), r.score]))
@@ -198,23 +198,23 @@ const RAW_OWNER = {
 const WITHHELD_OWNER = { ...RAW_OWNER, open: null, closedShared: null }
 
 describe("score d'une participation", () => {
-  it("{ mine } : retenu par l'examen propre ouvert et par une réponse partagée avec un examen ouvert", async () => {
-    expect(await participationScores({ mine: OWNER }, OWNER.id)).toEqual(
+  it("{ viewer } : retenu par l'examen propre ouvert et par une réponse partagée avec un examen ouvert", async () => {
+    expect(await participationScores({ viewer: OWNER }, OWNER.id)).toEqual(
       WITHHELD_OWNER,
     )
   })
 
-  it("{ mine } : retenu par l'examen propre ouvert seul, sans aucune réponse donnée", async () => {
+  it("{ viewer } : retenu par l'examen propre ouvert seul, sans aucune réponse donnée", async () => {
     // Un `0` enregistré, lu pendant la fenêtre, afficherait « 0 % ».
-    expect(await participationScores({ mine: PEER }, PEER.id)).toEqual({
+    expect(await participationScores({ viewer: PEER }, PEER.id)).toEqual({
       openEmpty: null,
       closedShared: 80,
       closedUnanswered: 0,
     })
   })
 
-  it("{ mine } admin : jamais retenu, même sur sa participation à l'examen ouvert", async () => {
-    expect(await participationScores({ mine: ADMIN }, ADMIN.id)).toEqual({
+  it("{ viewer } admin : jamais retenu, même sur sa participation à l'examen ouvert", async () => {
+    expect(await participationScores({ viewer: ADMIN }, ADMIN.id)).toEqual({
       open: 60,
     })
   })
@@ -242,7 +242,7 @@ describe("score d'une participation", () => {
   })
 
   it("agrégats sur la projection : un score retenu sort de la moyenne et des comptes", async () => {
-    const score = participationScore({ mine: OWNER })
+    const score = participationScore({ viewer: OWNER })
     const [agg] = await db
       .select({
         average: sql<string | null>`avg(${score})`,
@@ -261,7 +261,7 @@ describe("score d'une participation", () => {
   })
 
   it("agrégat sans score lisible : la moyenne est null, jamais 0", async () => {
-    const score = participationScore({ mine: OWNER })
+    const score = participationScore({ viewer: OWNER })
     const [agg] = await db
       .select({
         average: sql<string | null>`avg(${score})`,
@@ -333,16 +333,12 @@ describe("score d'une session d'entraînement", () => {
   const RAW = { shared: 40, alone: 90, unanswered: 0 }
   const WITHHELD = { ...RAW, shared: null }
 
-  it("{ mine } : retenu par une réponse à une question d'un examen ouvert que le lecteur passe", async () => {
-    expect(await sessionScores({ mine: OWNER })).toEqual(WITHHELD)
+  it("{ viewer } : retenu par une réponse à une question d'un examen ouvert que le lecteur passe", async () => {
+    expect(await sessionScores({ viewer: OWNER })).toEqual(WITHHELD)
   })
 
-  it("owner : même retenue, indexée sur le propriétaire de la session", async () => {
-    expect(await sessionScores("owner")).toEqual(WITHHELD)
-  })
-
-  it("{ mine } admin et raw : le score enregistré", async () => {
-    expect(await sessionScores({ mine: ADMIN })).toEqual(RAW)
+  it("{ viewer } admin et raw : le score enregistré", async () => {
+    expect(await sessionScores({ viewer: ADMIN })).toEqual(RAW)
     expect(await sessionScores("raw")).toEqual(RAW)
   })
 
@@ -350,7 +346,7 @@ describe("score d'une session d'entraînement", () => {
     const rows = await db
       .select({
         id: trainingSessions.id,
-        answered: sessionAnswerCount().mapWith(Number),
+        answered: trainingSessionAnswerCount().mapWith(Number),
       })
       .from(trainingSessions)
       .where(eq(trainingSessions.userId, OWNER.id))

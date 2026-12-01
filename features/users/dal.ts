@@ -33,7 +33,7 @@ import {
 } from "@/db/schema"
 import {
   participationScore,
-  sessionScore,
+  trainingSessionScore,
 } from "@/features/attempts/readable-score"
 import { finalizedDate } from "@/features/exams/dal.shared"
 import type { AccessType } from "@/features/payments/access-ledger"
@@ -686,7 +686,7 @@ export const getUserFile = cache(
           >`max(coalesce(${trainingSessions.completedAt}, ${trainingSessions.startedAt}))`,
           average: sql<
             number | null
-          >`floor(avg(${sessionScore("raw")}) filter (where ${trainingSessions.status} = 'completed'))`,
+          >`floor(avg(${trainingSessionScore("raw")}) filter (where ${trainingSessions.status} = 'completed'))`,
           tutor:
             sql<number>`count(*) filter (where ${trainingSessions.mode} = 'tutor')`.mapWith(
               Number,

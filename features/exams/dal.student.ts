@@ -190,7 +190,7 @@ export const getExamsWithParticipation = cache(
       const parts = await db
         .select({
           examId: examParticipations.examId,
-          score: participationScore({ mine: viewer }),
+          score: participationScore({ viewer }),
           status: examParticipations.status,
           startedAt: examParticipations.startedAt,
           completedAt: examParticipations.completedAt,
@@ -526,7 +526,7 @@ export const getExamRanking = cache(
       db
         .select({
           status: examParticipations.status,
-          score: participationScore({ mine: viewer }),
+          score: participationScore({ viewer }),
           withheldBy: participationScoreWithheldBy(viewer),
         })
         .from(examParticipations)
@@ -753,8 +753,8 @@ export const getParticipantExamResults = async (
       id: examParticipations.id,
       userId: examParticipations.userId,
       status: examParticipations.status,
-      // Lu par son propriétaire ou par un admin : `{ mine }` couvre les deux.
-      score: participationScore({ mine: viewerOf(session.user) }),
+      // Lu par son propriétaire ou par un admin : `{ viewer }` couvre les deux.
+      score: participationScore({ viewer: viewerOf(session.user) }),
       startedAt: examParticipations.startedAt,
       completedAt: examParticipations.completedAt,
     })

@@ -352,7 +352,7 @@ export const examHistoryOf = async (
       examId: examParticipations.examId,
       title: exams.title,
       questionCount: questionCountOf,
-      score: participationScore({ mine: viewer }),
+      score: participationScore({ viewer }),
       completedAt: examParticipations.completedAt,
       endDate: exams.endDate,
     })

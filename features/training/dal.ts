@@ -13,7 +13,10 @@ import {
 } from "@/db/schema"
 import { requireSession } from "@/lib/auth-guards"
 import { getCurrentSession } from "@/lib/dal"
-import { sessionAnswerCount, sessionScore } from "../attempts/readable-score"
+import {
+  trainingSessionAnswerCount,
+  trainingSessionScore,
+} from "../attempts/readable-score"
 import { objectiveLabelSql } from "../objectives/sql"
 import { lockFor, viewerOf } from "../questions/answer-key-lock"
 import { fetchImages, toQuizQuestion } from "../questions/quiz-bridge"
@@ -60,7 +63,7 @@ export const getActiveTrainingSession = cache(
       .select({
         id: trainingSessions.id,
         questionCount: trainingSessions.questionCount,
-        answeredCount: sessionAnswerCount().mapWith(Number),
+        answeredCount: trainingSessionAnswerCount().mapWith(Number),
         mode: trainingSessions.mode,
         domain: trainingSessions.domain,
         startedAt: trainingSessions.startedAt,
@@ -151,7 +154,7 @@ export const getTrainingHistory = async ({
       .select({
         id: trainingSessions.id,
         questionCount: trainingSessions.questionCount,
-        score: sessionScore({ mine: viewer }),
+        score: trainingSessionScore({ viewer }),
         domain: trainingSessions.domain,
         mode: trainingSessions.mode,
         completedAt: trainingSessions.completedAt,
@@ -442,8 +445,8 @@ export const getTrainingSessionResults = async (
       id: trainingSessions.id,
       userId: trainingSessions.userId,
       status: trainingSessions.status,
-      // Lu par son propriétaire ou par un admin : `{ mine }` couvre les deux.
-      score: sessionScore({ mine: viewerOf(session.user) }),
+      // Lu par son propriétaire ou par un admin : `{ viewer }` couvre les deux.
+      score: trainingSessionScore({ viewer: viewerOf(session.user) }),
       questionCount: trainingSessions.questionCount,
       mode: trainingSessions.mode,
       startedAt: trainingSessions.startedAt,

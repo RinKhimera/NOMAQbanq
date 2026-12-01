@@ -111,14 +111,16 @@ colonne)` dans le WHERE des canaux de
   `keyWithheld`.
 - **Lecture d'un score de tentative = un seul module**,
   `features/attempts/readable-score.ts` : `participationScore(lecteur)` et
-  `sessionScore(lecteur)` rendent le score, ou `null` s'il est retenu. Le
+  `trainingSessionScore(lecteur)` rendent le score, ou `null` s'il est retenu
+  (ou, pour une série, si elle n'a pas été close avec un score). Le
   score enregistré compte les réponses différées, le lire à côté des
   compteurs qui les excluent (ou avant/après dans une moyenne) redonnerait la
   clé par soustraction. La colonne `score` de `exam_participations` et de
   `training_sessions` ne se lit nulle part ailleurs (verrou :
   `tests/architecture/attempt-score-reads.test.ts`). Le lecteur est une
-  intention : `{ mine: viewer }` (« mes scores » : le lecteur est le
-  propriétaire, un admin jamais retenu), `"owner"` (classement, percentile,
+  intention : `{ viewer }` (ce lecteur lit une ligne qu'il a le droit de
+  lire : la sienne, ou celle d'autrui s'il est admin, jamais retenu ; un
+  étudiant ne s'y passe pas pour la ligne d'un autre), `"owner"` (classement, percentile,
   courriel de clôture, suivi admin : la retenue s'indexe sur le PROPRIÉTAIRE
   de la ligne, son score lu par un camarade lui revient, et un lecteur admin
   y voit ce que voient les candidats) ou `"raw"` (lecture admin, agrégat de
@@ -133,7 +135,10 @@ colonne)` dans le WHERE des canaux de
   `count(score)`, `score >= seuil`) : un score retenu en sort de lui-même, et
   une moyenne sans lecture lisible est `null`, jamais `0` (faux « 0 % »). Le
   prédicat (`scoreWithheldForOwner`) et « quel examen retient »
-  (`withholdingExamTitle`) restent dans le module du verrou ; un lecteur ne
+  (`withholdingExamTitle`) restent dans le module du verrou, et le décompte
+  des réponses données (`participationAnswerCount`,
+  `trainingSessionAnswerCount`) vit avec la lecture du score, dont il partage
+  la sous-requête ; un lecteur ne
   les compose pas. La règle est prouvée une fois dans
   `tests/integration/readable-score.test.ts`, les tests des lecteurs ne
   gardent que leur câblage. Les

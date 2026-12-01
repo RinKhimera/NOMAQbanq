@@ -16,23 +16,30 @@ import {
  *
  * Qui lit décide de la retenue :
  *
- * | lecteur        | retenu quand                                  | usages                                  |
- * | -------------- | --------------------------------------------- | --------------------------------------- |
- * | `{ mine }`     | le lecteur, propriétaire, est sous verrou     | mes examens, mes séries, mon historique |
- * | `"owner"`      | le propriétaire de la ligne est sous verrou   | classement, percentile, courriel, suivi |
- * | `"raw"`        | jamais                                        | lecture admin, agrégat de plateforme    |
+ * | lecteur      | retenu quand                                | usages                                  |
+ * | ------------ | ------------------------------------------- | --------------------------------------- |
+ * | `{ viewer }` | ce lecteur est sous verrou                  | mes examens, mes séries, une copie      |
+ * | `"owner"`    | le propriétaire de la ligne est sous verrou | classement, percentile, courriel, suivi |
+ * | `"raw"`      | jamais                                      | lecture admin, agrégat de plateforme    |
  *
- * `{ mine }` rend le score brut à un admin, jamais sous verrou. `"owner"` le
- * retient même pour un lecteur admin : il montre ce que voit le candidat.
+ * `{ viewer }` vaut pour une ligne que ce lecteur a le droit de lire : la
+ * sienne, ou celle d'autrui s'il est admin (jamais sous verrou, il lit le
+ * score brut). Un étudiant ne s'y passe jamais pour la ligne d'un autre : le
+ * verrou serait évalué sur lui, pas sur le propriétaire. `"owner"` retient même
+ * pour un lecteur admin : il montre ce que voit le candidat.
  *
  * Un agrégat s'écrit sur la projection, sans filtre à part : `avg` et
  * `count(expr)` ignorent un `null`, et `null >= seuil` n'est pas vrai. Une
  * moyenne sans score lisible reste donc `null`, jamais `0`.
  *
+ * Le décompte des réponses données vit ici aussi : c'est la sous-requête que
+ * lit la retenue, et « réponse donnée » n'a ainsi qu'une définition par type de
+ * tentative.
+ *
  * Les fragments se construisent à l'appel : un test unitaire qui remplace
  * `@/db/schema` par une partie de ses tables charge ce module sans casser.
  */
-export type ScoreReader = { mine: LockUser } | "owner" | "raw"
+export type ScoreReader = { viewer: LockUser } | "owner" | "raw"
 
 type AttemptColumns = {
   score: SQL
@@ -58,7 +65,7 @@ const participation = (): AttemptColumns & { ownExamId: SQL } => ({
   ownExamId: sql`${examParticipations.examId}`,
 })
 
-const session = (): AttemptColumns => ({
+const trainingSession = (): AttemptColumns => ({
   score: sql`${trainingSessions.score}`,
   ownerId: sql`${trainingSessions.userId}`,
   answered: sql`
@@ -78,7 +85,7 @@ const read = (attempt: AttemptColumns, reader: ScoreReader) => {
           attempt.answered,
           attempt.ownExamId,
         )
-      : scoreWithheldFor(reader.mine, attempt.answered, attempt.ownExamId)
+      : scoreWithheldFor(reader.viewer, attempt.answered, attempt.ownExamId)
   return sql`case when ${withheld} then null else ${attempt.score} end`
 }
 
@@ -91,10 +98,12 @@ export function participationScore(reader: ScoreReader): SQL<number | null> {
 
 /**
  * Score de la session d'entraînement lue (`training_sessions`), `null` s'il
- * est retenu — ou si la session n'a pas été close avec un score.
+ * est retenu — ou si la session n'a pas été close avec un score. Aucune
+ * lecture ne montre la série d'un étudiant à un autre : pas de forme `"owner"`.
  */
-export const sessionScore = (reader: ScoreReader): SQL<number | null> =>
-  read(session(), reader) as SQL<number | null>
+export const trainingSessionScore = (
+  reader: Exclude<ScoreReader, "owner">,
+): SQL<number | null> => read(trainingSession(), reader) as SQL<number | null>
 
 /**
  * Titre de l'examen encore ouvert qui retient le score de la participation lue
@@ -119,4 +128,4 @@ const answerCount = (attempt: AttemptColumns): SQL<number> =>
 export const participationAnswerCount = () => answerCount(participation())
 
 /** Nombre de réponses données de la session d'entraînement lue. */
-export const sessionAnswerCount = () => answerCount(session())
+export const trainingSessionAnswerCount = () => answerCount(trainingSession())

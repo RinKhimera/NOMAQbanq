@@ -26,7 +26,10 @@ import type { AttemptTiming } from "@/lib/attempt-clock"
 import { getCurrentSession } from "@/lib/dal"
 import { type DashboardPeriod, periodWindow } from "@/lib/dashboard-period"
 import { PASS_THRESHOLD } from "@/lib/score"
-import { participationScore, sessionScore } from "../attempts/readable-score"
+import {
+  participationScore,
+  trainingSessionScore,
+} from "../attempts/readable-score"
 import { finalizedDate, finalizedDuration } from "../exams/dal.shared"
 import { participatedIn, visibleToStudent } from "../exams/dal.student"
 import { DEFAULT_PAUSE_MINUTES } from "../exams/schemas"
@@ -179,11 +182,11 @@ export const dashboardOf = async (
   const { from, previousFrom } = periodWindow(period, Date.now())
   const fromDay = from ? toAppZoneCalendarDay(from) : null
 
-  const score = participationScore({ mine: viewer })
+  const score = participationScore({ viewer })
   const band = examBandSql({ score, from, previousFrom })
   const mine = and(eq(examParticipations.userId, uid), band.closed)
 
-  const seriesScore = sessionScore({ mine: viewer })
+  const seriesScore = trainingSessionScore({ viewer })
   const trainingBand = trainingBandSql(from)
   const closedSessions = and(
     eq(trainingSessions.userId, uid),
@@ -366,7 +369,7 @@ export const getMyRecentParticipations = cache(
         examId: examParticipations.examId,
         title: exams.title,
         questionCount: questionCountOf,
-        score: participationScore({ mine: viewerOf(session.user) }),
+        score: participationScore({ viewer: viewerOf(session.user) }),
         completedAt: examParticipations.completedAt,
         endDate: exams.endDate,
       })
@@ -438,7 +441,7 @@ export const getMyRecentActivity = cache(async (): Promise<ActivityItem[]> => {
         id: examParticipations.id,
         title: exams.title,
         questionCount: questionCountOf,
-        score: participationScore({ mine: viewer }),
+        score: participationScore({ viewer }),
         at: examParticipations.completedAt,
       })
       .from(examParticipations)
@@ -460,7 +463,7 @@ export const getMyRecentActivity = cache(async (): Promise<ActivityItem[]> => {
         id: trainingSessions.id,
         domain: trainingSessions.domain,
         questionCount: trainingSessions.questionCount,
-        score: sessionScore({ mine: viewer }),
+        score: trainingSessionScore({ viewer }),
         at: trainingSessions.completedAt,
       })
       .from(trainingSessions)
