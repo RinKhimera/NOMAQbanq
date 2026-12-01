@@ -226,6 +226,12 @@ of null (reading 'parentNode')`, script inline du streaming React) causés par
   identiques, `<div>` vide en tête de `<body>` absent du HTML de prod, souvent
   sur un chargement `back_forward` lent (NOMAQBANQ-1E, 2026-11-03). Ce n'est pas
   un bug applicatif : archiver, ne pas filtrer.
+- **Méthode JavaScript récente côté client** : `tsconfig` (`lib: esnext`) laisse
+  passer une méthode que les vieux navigateurs n'ont pas, et rien ne la comble
+  au build. `toSorted` est polyfillé par `lib/polyfills.ts`, appliqué dans
+  `instrumentation-client.ts` avant l'hydratation (NOMAQBANQ-37, Samsung
+  Internet 19). Une autre méthode ES2023+ (`toReversed`, `findLast`, `with`…)
+  utilisée dans un composant client s'y ajoute avec son test.
 - **ESLint `react-hooks/set-state-in-effect`** : pas de `setState` synchrone dans
   un `useEffect`. Fetch-par-id → tracker l'id chargé (`useState<{id,q}>` +
   comparer `state?.id === currentId`) au lieu d'un reset synchrone.
