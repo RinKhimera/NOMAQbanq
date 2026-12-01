@@ -25,8 +25,15 @@ import {
  * `{ viewer }` vaut pour une ligne que ce lecteur a le droit de lire : la
  * sienne, ou celle d'autrui s'il est admin (jamais sous verrou, il lit le
  * score brut). Un étudiant ne s'y passe jamais pour la ligne d'un autre : le
- * verrou serait évalué sur lui, pas sur le propriétaire. `"owner"` retient même
- * pour un lecteur admin : il montre ce que voit le candidat.
+ * verrou serait évalué sur lui, pas sur le propriétaire. Le suivi admin y
+ * passe l'étudiant consulté pour rejouer sa lecture, telle qu'il la voit
+ * lui-même. `"owner"` retient même pour un lecteur admin : il montre ce que
+ * voit le candidat.
+ *
+ * La retenue se juge à l'horloge de Postgres (`now()`), le masquage de la
+ * correction à celle de Node (`lockFor`) : à l'instant où un examen ferme,
+ * l'écart entre les deux horloges peut rendre un score retenu à côté d'une
+ * correction ouverte, ou l'inverse. Accepté : la fenêtre est cet écart.
  *
  * Un agrégat s'écrit sur la projection, sans filtre à part : `avg` et
  * `count(expr)` ignorent un `null`, et `null >= seuil` n'est pas vrai. Une

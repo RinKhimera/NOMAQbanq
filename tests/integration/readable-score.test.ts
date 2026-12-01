@@ -53,6 +53,8 @@ const series = {
   alone: createId(),
   /** q0 tirée, sans réponse : lisible. */
   unanswered: createId(),
+  /** Close sans score enregistré : `null` pour tout lecteur, jamais `0`. */
+  unscored: createId(),
 }
 
 const participate = async (
@@ -85,7 +87,7 @@ const participate = async (
 
 const train = async (
   id: string,
-  score: number,
+  score: number | null,
   questionId: string,
   selectedAnswer: string | null,
 ) => {
@@ -161,6 +163,7 @@ beforeAll(async () => {
   await train(series.shared, 40, q0, "A")
   await train(series.alone, 90, q2, "A")
   await train(series.unanswered, 0, q0, null)
+  await train(series.unscored, null, q2, "A")
 })
 
 const examNames = () =>
@@ -330,7 +333,7 @@ describe("score d'une participation", () => {
 })
 
 describe("score d'une session d'entraînement", () => {
-  const RAW = { shared: 40, alone: 90, unanswered: 0 }
+  const RAW = { shared: 40, alone: 90, unanswered: 0, unscored: null }
   const WITHHELD = { ...RAW, shared: null }
 
   it("{ viewer } : retenu par une réponse à une question d'un examen ouvert que le lecteur passe", async () => {

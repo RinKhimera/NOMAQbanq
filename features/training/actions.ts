@@ -467,7 +467,7 @@ export const completeTrainingSession = async ({
 
     revalidatePath("/tableau-de-bord/entrainement")
     // Le décompte des justes compte les réponses différées : il ne repart pas
-    // vers le navigateur (voir `scoreWithheldFor`), la page de résultats lit
+    // vers le navigateur (voir `features/attempts/readable-score.ts`), la page de résultats lit
     // la DAL.
     return { success: true }
   } catch (error) {

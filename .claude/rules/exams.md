@@ -123,7 +123,8 @@ colonne)` dans le WHERE des canaux de
   étudiant ne s'y passe pas pour la ligne d'un autre), `"owner"` (classement, percentile,
   courriel de clôture, suivi admin : la retenue s'indexe sur le PROPRIÉTAIRE
   de la ligne, son score lu par un camarade lui revient, et un lecteur admin
-  y voit ce que voient les candidats) ou `"raw"` (lecture admin, agrégat de
+  y voit ce que voient les candidats ; cette forme n'existe pas pour une
+  série, que nul autre que son propriétaire ou un admin ne lit) ou `"raw"` (lecture admin, agrégat de
   plateforme ; tout nouveau lecteur brut s'ajoute à la liste du verrou, avec
   sa raison). Une PARTICIPATION est retenue par son examen propre tant qu'il
   est ouvert (`end_date > now()`, la borne du verrou), réponses ou non — une
@@ -131,6 +132,10 @@ colonne)` dans le WHERE des canaux de
   pendant la fenêtre, fabrique « 0 réussi · 0 % » — et par toute réponse à une
   question d'un examen ouvert que passe son propriétaire. Une session
   d'entraînement n'a pas d'examen propre : retenue par ses réponses seules.
+  La retenue se juge à l'horloge de Postgres, le masquage de la correction
+  (`lockFor`) à celle de Node : à l'instant où un examen ferme, l'écart entre
+  les deux peut rendre un score retenu à côté d'une correction ouverte, ou
+  l'inverse ; accepté.
   Un agrégat s'écrit sur la projection, sans filtre à part (`avg(score)`,
   `count(score)`, `score >= seuil`) : un score retenu en sort de lui-même, et
   une moyenne sans lecture lisible est `null`, jamais `0` (faux « 0 % »). Le

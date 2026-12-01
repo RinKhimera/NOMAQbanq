@@ -1171,7 +1171,7 @@ export type FinalizeExamResult =
  * la garde ne lui accorde que l'exemption du budget (les réponses sont gardées
  * à l'écriture).
  * Anti-triche : ni isCorrect ni le décompte des justes ne repartent vers le
- * navigateur (voir `scoreWithheldFor`) ; les résultats se lisent par la DAL
+ * navigateur (voir `features/attempts/readable-score.ts`) ; les résultats se lisent par la DAL
  * après clôture.
  */
 export const finalizeExam = async (
