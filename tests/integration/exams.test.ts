@@ -842,7 +842,7 @@ describe("Anti-triche : chevauchement training / examen OUVERT", () => {
         list.find((e) => e.id === pastExamId)?.userParticipation?.score,
       ).toBeNull()
       // « Publié à la fermeture de … » nomme l'examen ouvert qui retient, le
-      // premier à fermer : la branche titre de `withheldByOpenExamTitle`,
+      // premier à fermer : la branche titre de `participationScoreWithheldBy`,
       // corrélée au milieu de trois jointures, s'exécute ici sur un vrai
       // Postgres.
       const [completedOpen] = await db

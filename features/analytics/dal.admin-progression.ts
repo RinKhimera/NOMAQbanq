@@ -6,7 +6,7 @@ import { examParticipations, trainingSessions, user } from "@/db/schema"
 import { STUDENT_PROGRESS_PAGE_SIZE } from "@/lib/admin-progression"
 import { requireRole } from "@/lib/auth-guards"
 import { type DashboardPeriod, periodWindow } from "@/lib/dashboard-period"
-import { ownerParticipationScoreReadable } from "../exams/dal.student"
+import { participationScore } from "../attempts/readable-score"
 import { populationAccount } from "../exams/population"
 import { viewerOf } from "../questions/answer-key-lock"
 import {
@@ -92,7 +92,7 @@ const studentRowsSql = (f: StudentProgressFilters, now: number) => {
   const { from, previousFrom } = periodWindow(f.period, now)
   const at = new Date(now)
   const band = examBandSql({
-    graded: ownerParticipationScoreReadable,
+    score: participationScore("owner"),
     from,
     previousFrom,
   })

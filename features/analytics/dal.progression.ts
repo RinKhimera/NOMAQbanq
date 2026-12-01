@@ -7,8 +7,8 @@ import { APP_TIME_ZONE } from "@/lib/app-zone"
 import { getCurrentSession } from "@/lib/dal"
 import { type DashboardPeriod, periodWindow } from "@/lib/dashboard-period"
 import { EXAM_HISTORY_PAGE_SIZE, masteryTrend } from "@/lib/progression"
+import { participationScore } from "../attempts/readable-score"
 import { finalizedDate } from "../exams/dal.shared"
-import { readableParticipationScore } from "../exams/dal.student"
 import { SUBMITTED } from "../exams/population"
 import { hasAccess } from "../payments/dal"
 import {
@@ -352,7 +352,7 @@ export const examHistoryOf = async (
       examId: examParticipations.examId,
       title: exams.title,
       questionCount: questionCountOf,
-      score: readableParticipationScore(viewer),
+      score: participationScore({ mine: viewer }),
       completedAt: examParticipations.completedAt,
       endDate: exams.endDate,
     })

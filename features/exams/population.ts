@@ -17,6 +17,6 @@ export const populationAccount = and(
 /**
  * Participations que comptent le classement d'examen et le percentile, pour
  * que « Rang X sur N » et « mieux que Y % » portent sur les mêmes candidats.
- * Un score retenu en sort aussi, au calcul (`ownerReadableScore` nul).
+ * Un score retenu en sort aussi, au calcul (`participationScore("owner")` nul).
  */
 export const examPopulation = and(SUBMITTED, populationAccount)

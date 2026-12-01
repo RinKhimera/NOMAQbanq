@@ -12,6 +12,7 @@ import {
 } from "@/db/schema"
 import { requireRole } from "@/lib/auth-guards"
 import { getCurrentSession } from "@/lib/dal"
+import { participationScore } from "../attempts/readable-score"
 import { type SubmittedStatus, submittedStatus } from "../exams/dal.shared"
 import { SUBMITTED } from "../exams/population"
 import { viewerOf } from "../questions/answer-key-lock"
@@ -119,7 +120,7 @@ export const getRecentActivity = async (): Promise<AdminActivity[]> => {
       .select({
         userName: user.name,
         examTitle: exams.title,
-        score: examParticipations.score,
+        score: participationScore("raw"),
         status: examParticipations.status,
         completedAt: examParticipations.completedAt,
       })

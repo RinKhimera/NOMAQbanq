@@ -28,7 +28,7 @@ import {
   sendInactivityReminderEmail,
 } from "@/email"
 import { getBaseUrl } from "@/lib/base-url"
-import { ownerReadableScore } from "../exams/dal.student"
+import { participationScore } from "../attempts/readable-score"
 import { defineOneShot, eligibleRecipient, sendOnce } from "./one-shot"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -69,7 +69,7 @@ export const examResultsSpec = () =>
           examId: examParticipations.examId,
           // Retenu pour son propriétaire tant qu'une réponse chevauche un examen
           // ouvert : le courriel imprimerait sinon l'oracle de la page de résultats.
-          score: ownerReadableScore,
+          score: participationScore("owner"),
           email: user.email,
           name: user.name,
           notify: user.notifyExamResults,

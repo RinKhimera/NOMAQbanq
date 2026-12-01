@@ -13,36 +13,13 @@ import {
 } from "@/db/schema"
 import { requireSession } from "@/lib/auth-guards"
 import { getCurrentSession } from "@/lib/dal"
+import { sessionAnswerCount, sessionScore } from "../attempts/readable-score"
 import { objectiveLabelSql } from "../objectives/sql"
-import {
-  type LockUser,
-  lockFor,
-  scoreWithheldFor,
-  viewerOf,
-} from "../questions/answer-key-lock"
+import { lockFor, viewerOf } from "../questions/answer-key-lock"
 import { fetchImages, toQuizQuestion } from "../questions/quiz-bridge"
 
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(Math.max(lo, Math.floor(n)), hi)
-
-// Questions RÉPONDUES d'une session, corrélées à la ligne `training_sessions`
-// lue — la forme attendue par `scoreWithheldFor`.
-const answeredQuestionIds = sql`
-  select i.question_id
-    from training_session_items i
-   where i.session_id = ${trainingSessions.id}
-     and i.selected_answer is not null
-     and i.selected_answer <> ''`
-
-/** Score enregistré, ou `null` s'il est retenu pour le lecteur (voir `scoreWithheldFor`). */
-const readableScore = (viewer: LockUser) =>
-  sql<
-    number | null
-  >`case when ${scoreWithheldFor(viewer, answeredQuestionIds)} then null else coalesce(${trainingSessions.score}, 0) end`
-
-/** Filtre d'agrégat : seules les sessions dont le score est lisible. */
-export const sessionScoreReadable = (viewer: LockUser) =>
-  sql`not ${scoreWithheldFor(viewer, answeredQuestionIds)}`
 
 // ============================================
 // Types de vue
@@ -83,10 +60,7 @@ export const getActiveTrainingSession = cache(
       .select({
         id: trainingSessions.id,
         questionCount: trainingSessions.questionCount,
-        answeredCount:
-          sql<number>`(select count(*) from (${answeredQuestionIds}) answered)`.mapWith(
-            Number,
-          ),
+        answeredCount: sessionAnswerCount().mapWith(Number),
         mode: trainingSessions.mode,
         domain: trainingSessions.domain,
         startedAt: trainingSessions.startedAt,
@@ -177,7 +151,7 @@ export const getTrainingHistory = async ({
       .select({
         id: trainingSessions.id,
         questionCount: trainingSessions.questionCount,
-        score: readableScore(viewer),
+        score: sessionScore({ mine: viewer }),
         domain: trainingSessions.domain,
         mode: trainingSessions.mode,
         completedAt: trainingSessions.completedAt,
@@ -468,7 +442,8 @@ export const getTrainingSessionResults = async (
       id: trainingSessions.id,
       userId: trainingSessions.userId,
       status: trainingSessions.status,
-      score: trainingSessions.score,
+      // Lu par son propriétaire ou par un admin : `{ mine }` couvre les deux.
+      score: sessionScore({ mine: viewerOf(session.user) }),
       questionCount: trainingSessions.questionCount,
       mode: trainingSessions.mode,
       startedAt: trainingSessions.startedAt,
@@ -525,11 +500,9 @@ export const getTrainingSessionResults = async (
   )
 
   const answers: TrainingAnswerRecord = {}
-  let scoreWithheld = false
   for (const i of items) {
     if (i.selectedAnswer !== null && i.selectedAnswer !== "") {
       const withheld = lock.has(i.questionId)
-      scoreWithheld ||= withheld
       answers[i.questionId] = {
         selectedAnswer: i.selectedAnswer,
         // isCorrect + selectedAnswer révèle la clé → masqué si verrouillée.
@@ -541,9 +514,7 @@ export const getTrainingSessionResults = async (
   return {
     session: {
       id: s.id,
-      // Le score compte les réponses différées : retenu avec elles (voir
-      // `scoreWithheldFor`), jamais transmis au client.
-      score: scoreWithheld ? null : (s.score ?? 0),
+      score: s.score,
       questionCount: s.questionCount,
       mode: s.mode,
       startedAt: s.startedAt.getTime(),

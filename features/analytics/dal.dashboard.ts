@@ -26,17 +26,12 @@ import type { AttemptTiming } from "@/lib/attempt-clock"
 import { getCurrentSession } from "@/lib/dal"
 import { type DashboardPeriod, periodWindow } from "@/lib/dashboard-period"
 import { PASS_THRESHOLD } from "@/lib/score"
+import { participationScore, sessionScore } from "../attempts/readable-score"
 import { finalizedDate, finalizedDuration } from "../exams/dal.shared"
-import {
-  participatedIn,
-  participationScoreReadable,
-  readableParticipationScore,
-  visibleToStudent,
-} from "../exams/dal.student"
+import { participatedIn, visibleToStudent } from "../exams/dal.student"
 import { DEFAULT_PAUSE_MINUTES } from "../exams/schemas"
 import { hasAccess } from "../payments/dal"
 import { type LockUser, viewerOf } from "../questions/answer-key-lock"
-import { sessionScoreReadable } from "../training/dal"
 
 /** `mapWith(Number)` ferait de `null` un `0` — faux « 0 % » quand rien n'est lisible. */
 const nullableNumber = (v: unknown) => (v === null ? null : Number(v))
@@ -105,16 +100,17 @@ export type MyDashboard = {
 /**
  * Fragments de la bande « examens blancs » d'une période, sur les
  * participations closes : moyenne et tendance au plancher, réussis sur notés.
- * `graded` dit quelles participations ont un score lisible pour leur lecteur.
+ * `score` est le score lu par `participationScore` : `null` quand il est
+ * retenu, donc hors des moyennes et des comptes.
  * Partagés par le tableau de bord d'un étudiant et le suivi admin, pour qu'un
  * chiffre ait une seule définition.
  */
 export const examBandSql = ({
-  graded,
+  score,
   from,
   previousFrom,
 }: {
-  graded: SQL
+  score: SQL<number | null>
   from: Date | null
   previousFrom: Date | null
 }) => {
@@ -127,8 +123,8 @@ export const examBandSql = ({
       : sql`false`
   // Plancher partout : un score affiché ne surestime jamais (59,67 → 59, pas
   // 60 %, « réussite »). La tendance aussi, recul compris : −1,7 → −2.
-  const periodAverage = sql`avg(${examParticipations.score}) filter (where ${inPeriod} and ${graded})`
-  const previousAverage = sql`avg(${examParticipations.score}) filter (where ${inPrevious} and ${graded})`
+  const periodAverage = sql`avg(${score}) filter (where ${inPeriod})`
+  const previousAverage = sql`avg(${score}) filter (where ${inPrevious})`
   return {
     closed: inArray(examParticipations.status, [...CLOSED]),
     inPeriod,
@@ -142,8 +138,8 @@ export const examBandSql = ({
     averageTrend: sql<
       number | null
     >`floor(${periodAverage} - ${previousAverage})`,
-    periodGradedCount: sql<number>`count(*) filter (where ${inPeriod} and ${graded})`,
-    periodPassedCount: sql<number>`count(*) filter (where ${inPeriod} and ${graded} and ${examParticipations.score} >= ${PASS_THRESHOLD})`,
+    periodGradedCount: sql<number>`count(${score}) filter (where ${inPeriod})`,
+    periodPassedCount: sql<number>`count(*) filter (where ${inPeriod} and ${score} >= ${PASS_THRESHOLD})`,
   }
 }
 
@@ -183,11 +179,11 @@ export const dashboardOf = async (
   const { from, previousFrom } = periodWindow(period, Date.now())
   const fromDay = from ? toAppZoneCalendarDay(from) : null
 
-  const graded = participationScoreReadable(viewer)
-  const band = examBandSql({ graded, from, previousFrom })
+  const score = participationScore({ mine: viewer })
+  const band = examBandSql({ score, from, previousFrom })
   const mine = and(eq(examParticipations.userId, uid), band.closed)
 
-  const readableSession = sessionScoreReadable(viewer)
+  const seriesScore = sessionScore({ mine: viewer })
   const trainingBand = trainingBandSql(from)
   const closedSessions = and(
     eq(trainingSessions.userId, uid),
@@ -207,18 +203,14 @@ export const dashboardOf = async (
           averageScore: band.averageScore.mapWith(nullableNumber),
           averageTrend: band.averageTrend.mapWith(nullableNumber),
           completedCount: sql<number>`count(*)`.mapWith(Number),
-          gradedCount: sql<number>`count(*) filter (where ${graded})`.mapWith(
-            Number,
-          ),
+          gradedCount: sql<number>`count(${score})`.mapWith(Number),
           passedCount:
-            sql<number>`count(*) filter (where ${graded} and ${examParticipations.score} >= ${PASS_THRESHOLD})`.mapWith(
+            sql<number>`count(*) filter (where ${score} >= ${PASS_THRESHOLD})`.mapWith(
               Number,
             ),
           periodGradedCount: band.periodGradedCount.mapWith(Number),
           periodPassedCount: band.periodPassedCount.mapWith(Number),
-          overallAverage: sql<
-            number | null
-          >`floor(avg(${examParticipations.score}) filter (where ${graded}))`.mapWith(
+          overallAverage: sql<number | null>`floor(avg(${score}))`.mapWith(
             nullableNumber,
           ),
         })
@@ -228,12 +220,12 @@ export const dashboardOf = async (
         .select({
           examId: examParticipations.examId,
           title: exams.title,
-          score: examParticipations.score,
+          score,
           completedAt: examParticipations.completedAt,
         })
         .from(examParticipations)
         .innerJoin(exams, eq(exams.id, examParticipations.examId))
-        .where(and(mine, graded, band.inPeriod))
+        .where(and(mine, sql`${score} is not null`, band.inPeriod))
         .orderBy(
           desc(examParticipations.completedAt),
           desc(examParticipations.id),
@@ -250,21 +242,13 @@ export const dashboardOf = async (
       db
         .select({
           weekStart,
-          averageScore:
-            sql<number>`floor(avg(${trainingSessions.score}) filter (where ${readableSession}))`.mapWith(
-              Number,
-            ),
-          sessionCount:
-            sql<number>`count(${trainingSessions.score}) filter (where ${readableSession})`.mapWith(
-              Number,
-            ),
+          averageScore: sql<number>`floor(avg(${seriesScore}))`.mapWith(Number),
+          sessionCount: sql<number>`count(${seriesScore})`.mapWith(Number),
         })
         .from(trainingSessions)
         .where(and(closedSessions, sessionInPeriod))
         .groupBy(sql`1`)
-        .having(
-          sql`count(${trainingSessions.score}) filter (where ${readableSession}) > 0`,
-        )
+        .having(sql`count(${seriesScore}) > 0`)
         .orderBy(sql`1 desc`)
         .limit(WEEKS_LIMIT),
       db
@@ -382,7 +366,7 @@ export const getMyRecentParticipations = cache(
         examId: examParticipations.examId,
         title: exams.title,
         questionCount: questionCountOf,
-        score: readableParticipationScore(viewerOf(session.user)),
+        score: participationScore({ mine: viewerOf(session.user) }),
         completedAt: examParticipations.completedAt,
         endDate: exams.endDate,
       })
@@ -454,7 +438,7 @@ export const getMyRecentActivity = cache(async (): Promise<ActivityItem[]> => {
         id: examParticipations.id,
         title: exams.title,
         questionCount: questionCountOf,
-        score: readableParticipationScore(viewer),
+        score: participationScore({ mine: viewer }),
         at: examParticipations.completedAt,
       })
       .from(examParticipations)
@@ -476,9 +460,7 @@ export const getMyRecentActivity = cache(async (): Promise<ActivityItem[]> => {
         id: trainingSessions.id,
         domain: trainingSessions.domain,
         questionCount: trainingSessions.questionCount,
-        score: sql<
-          number | null
-        >`case when ${sessionScoreReadable(viewer)} then ${trainingSessions.score} end`,
+        score: sessionScore({ mine: viewer }),
         at: trainingSessions.completedAt,
       })
       .from(trainingSessions)

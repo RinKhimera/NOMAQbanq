@@ -24,6 +24,7 @@ import {
 import { requireRole } from "@/lib/auth-guards"
 import type { ExamSchedule } from "@/lib/exam-phase"
 import { PASS_THRESHOLD } from "@/lib/score"
+import { participationScore } from "../attempts/readable-score"
 import {
   type SubmittedStatus,
   finalizedDate,
@@ -106,16 +107,16 @@ const participationFigures = async (
         ),
       average: sql<
         number | null
-      >`floor(avg(${examParticipations.score}) filter (where ${SUBMITTED}))`.mapWith(
+      >`floor(avg(${participationScore("raw")}) filter (where ${SUBMITTED}))`.mapWith(
         nullableNumber,
       ),
       best: sql<
         number | null
-      >`max(${examParticipations.score}) filter (where ${SUBMITTED})`.mapWith(
+      >`max(${participationScore("raw")}) filter (where ${SUBMITTED})`.mapWith(
         nullableNumber,
       ),
       passed:
-        sql<number>`count(*) filter (where ${SUBMITTED} and ${examParticipations.score} >= ${PASS_THRESHOLD})`.mapWith(
+        sql<number>`count(*) filter (where ${SUBMITTED} and ${participationScore("raw")} >= ${PASS_THRESHOLD})`.mapWith(
           Number,
         ),
     })
@@ -454,7 +455,7 @@ export const getExamLeaderboard = async (
   const rows = await db
     .select({
       participationId: examParticipations.id,
-      score: examParticipations.score,
+      score: participationScore("raw"),
       completedAt: examParticipations.completedAt,
       status: examParticipations.status,
       userId: user.id,
@@ -475,7 +476,7 @@ export const getExamLeaderboard = async (
       ),
     )
     .orderBy(
-      desc(examParticipations.score),
+      desc(participationScore("raw")),
       asc(examParticipations.completedAt),
       // Un lot auto-soumis partage le même `completedAt` : sans clé unique,
       // l'ordre des ex æquo changerait d'un rendu à l'autre.

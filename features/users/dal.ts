@@ -31,6 +31,10 @@ import {
   userAccess,
   userBans,
 } from "@/db/schema"
+import {
+  participationScore,
+  sessionScore,
+} from "@/features/attempts/readable-score"
 import { finalizedDate } from "@/features/exams/dal.shared"
 import type { AccessType } from "@/features/payments/access-ledger"
 import { describeUserAgent } from "@/features/users/lib/user-agent"
@@ -657,7 +661,7 @@ export const getUserFile = cache(
           examId: exams.id,
           examTitle: exams.title,
           status: examParticipations.status,
-          score: examParticipations.score,
+          score: participationScore("raw"),
           examEndsAt: exams.endDate,
           // Total réel, au-delà des 200 lignes ramenées.
           total: sql<number>`count(*) over ()`.mapWith(Number),
@@ -682,7 +686,7 @@ export const getUserFile = cache(
           >`max(coalesce(${trainingSessions.completedAt}, ${trainingSessions.startedAt}))`,
           average: sql<
             number | null
-          >`floor(avg(${trainingSessions.score}) filter (where ${trainingSessions.status} = 'completed'))`,
+          >`floor(avg(${sessionScore("raw")}) filter (where ${trainingSessions.status} = 'completed'))`,
           tutor:
             sql<number>`count(*) filter (where ${trainingSessions.mode} = 'tutor')`.mapWith(
               Number,
