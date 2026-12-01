@@ -111,6 +111,19 @@ describe("Sentry.init", () => {
     expect(beforeSend(ours, {})).toBe(ours)
   })
 
+  it("pose le polyfill toSorted au chargement du client", async () => {
+    const native = Object.getOwnPropertyDescriptor(Array.prototype, "toSorted")!
+    delete (Array.prototype as { toSorted?: unknown }).toSorted
+
+    try {
+      await import("@/instrumentation-client")
+
+      expect([2, 1].toSorted()).toEqual([1, 2])
+    } finally {
+      Object.defineProperty(Array.prototype, "toSorted", native)
+    }
+  })
+
   it("nettoie erreurs et spans serveur avant envoi", async () => {
     await import("@/sentry.server.config")
 

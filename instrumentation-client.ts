@@ -2,12 +2,15 @@
 // The added config here will be used whenever a users loads a page in their browser.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 import * as Sentry from "@sentry/nextjs"
+import { installToSorted } from "@/lib/polyfills"
 import { SENTRY_DATA_COLLECTION } from "@/lib/sentry-data-collection"
 import {
   isHostBridgeRejection,
   isThirdPartyFetchRejection,
   isThirdPartyRsCrash,
 } from "@/lib/sentry-filters"
+
+installToSorted()
 
 Sentry.init({
   dsn: "https://c7c726531f3e9dc07a6488f3bd7ae9b4@o4510410010787842.ingest.us.sentry.io/4510410016227333",
