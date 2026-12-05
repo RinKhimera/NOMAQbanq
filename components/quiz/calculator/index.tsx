@@ -153,7 +153,7 @@ export const Calculator = ({
       onKeyDown={handleKeyDown}
       // Sous 1024 px, la carte occupe toute la largeur : en bas, le panneau
       // masquerait son pied (« Suivante »). Il se pose sous l'en-tête.
-      className="bg-surface shadow-pop fixed top-[calc(var(--shell-offset,0px)+4rem)] right-4 z-30 w-70 overflow-hidden rounded-lg outline-none lg:top-auto lg:bottom-4"
+      className="bg-surface shadow-pop fixed top-[calc(var(--shell-offset,0px)+7.5rem)] right-4 z-30 w-70 overflow-hidden rounded-lg outline-none lg:top-auto lg:bottom-20"
     >
       <div className="border-line flex items-center border-b py-1.5 pr-1.5 pl-3">
         <span

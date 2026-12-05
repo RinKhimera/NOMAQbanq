@@ -21,6 +21,26 @@ describe("SessionHeader", () => {
     expect(screen.getByText("10/50")).toBeInTheDocument()
   })
 
+  it("sans décompte des réponses (passation), aucune jauge", () => {
+    render(<SessionHeader {...base} answeredCount={undefined} />)
+
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+    expect(screen.getByText(/12 \/ 50/)).toBeInTheDocument()
+  })
+
+  it("rend les outils de la passation", () => {
+    render(
+      <SessionHeader
+        {...base}
+        tools={<button type="button">Calculatrice</button>}
+      />,
+    )
+
+    expect(
+      screen.getByRole("button", { name: "Calculatrice" }),
+    ).toBeInTheDocument()
+  })
+
   it("affiche le chrono et son palier", () => {
     render(
       <SessionHeader

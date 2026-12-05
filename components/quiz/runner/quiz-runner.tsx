@@ -16,8 +16,9 @@ import {
 import { PauseDialog } from "@/components/quiz/pause-dialog"
 import { QuestionCard } from "@/components/quiz/question-card"
 import { FinishDialog } from "@/components/quiz/session/finish-dialog"
+import { SessionActionBar } from "@/components/quiz/session/session-action-bar"
+import { SessionCounters } from "@/components/quiz/session/session-counters"
 import { SessionHeader } from "@/components/quiz/session/session-header"
-import { SessionNavigation } from "@/components/quiz/session/session-navigation"
 import { TimeUpDialog } from "@/components/quiz/session/time-up-dialog"
 import { StatusPill } from "@/components/shared/status-pill"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -172,8 +173,19 @@ function QuizRunnerInner({
   // devtools.
   const isResting = mode.pause === "rest" && session.isPaused
 
+  const counters = (
+    <SessionCounters
+      total={totalQuestions}
+      answered={session.answeredCount}
+      flagged={session.flagged.size}
+    />
+  )
+
+  // L'écran tient dans la fenêtre : la barre du haut et la barre d'actions
+  // encadrent deux zones qui défilent chacune pour soi (navigateur, question).
+  // La barre d'actions ne recouvre donc jamais la carte ni sa correction.
   return (
-    <div className="flex flex-col">
+    <div className="flex h-dvh flex-col">
       {isResting && (
         <PauseDialog
           isOpen={true}
@@ -192,52 +204,16 @@ function QuizRunnerInner({
         modeLabel={isExam ? "Chronométré" : tutor ? "Mode tuteur" : "Mode test"}
         currentIndex={session.currentIndex}
         totalQuestions={totalQuestions}
-        answeredCount={session.answeredCount}
         timer={timer}
-        onPause={
-          canTakePause
-            ? () => {
-                setIsCalculatorOpen(false)
-                void session.pause()
-              }
-            : undefined
-        }
-        onFinish={session.requestFinish}
-      />
-
-      {!isResting && (
-        <div className="mx-auto flex w-full max-w-290 items-start gap-6 px-4 pt-4 pb-16 sm:px-6 md:pt-6">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            {!online && (
-              <Alert
-                data-testid="offline-alert"
-                className={cn(TONE_SOFT.warning, "[&>svg]:text-warning-ink")}
-              >
-                <WifiOff aria-hidden />
-                <AlertTitle>Connexion perdue</AlertTitle>
-                <AlertDescription>
-                  Vos réponses ne s&apos;enregistrent pas pour l&apos;instant :
-                  réessayez dès le retour de la connexion.
-                  {mode.timer && " Le chronomètre continue."}
-                </AlertDescription>
-              </Alert>
-            )}
-            {banners}
-            <div className="flex flex-wrap items-center gap-2">
-              {!isExam && (
-                <StatusPill
-                  tone={tutor ? "success" : "info"}
-                  className="mr-auto"
-                >
-                  {tutor
-                    ? "Mode tuteur · correction immédiate"
-                    : "Mode test · correction à la fin"}
-                </StatusPill>
-              )}
+        sticky={false}
+        tools={
+          !isResting && (
+            <>
               <NavigatorSheet
                 {...navigator}
                 onSelect={session.goTo}
-                triggerClassName="lg:hidden"
+                triggerClassName="mr-auto lg:hidden"
+                header={counters}
               />
               <Button
                 ref={calculatorButtonRef}
@@ -264,55 +240,110 @@ function QuizRunnerInner({
                   </Button>
                 }
               />
-            </div>
+            </>
+          )
+        }
+        onPause={
+          canTakePause
+            ? () => {
+                setIsCalculatorOpen(false)
+                void session.pause()
+              }
+            : undefined
+        }
+      />
 
-            {currentQuestion && (
-              <QuestionCard
-                question={withReveal(currentQuestion)}
-                variant="exam"
-                questionNumber={session.currentIndex + 1}
-                totalQuestions={totalQuestions}
-                selectedAnswer={selectedAnswer}
-                onAnswerSelect={(index) => void session.answerSelect(index)}
-                isFlagged={session.flagged.has(currentQuestion._id)}
-                onFlagToggle={session.toggleFlag}
-                showCorrectAnswer={isCurrentRevealed}
-                showDomainBadge={mode.showMeta}
-                showObjectifBadge={mode.showMeta}
-                lazyExplanation={
-                  isCurrentRevealed ? currentCorrection?.explanation : undefined
-                }
-                lazyReferences={
-                  isCurrentRevealed ? currentCorrection?.references : undefined
-                }
-                footer={
-                  <SessionNavigation
-                    currentIndex={session.currentIndex}
+      {!isResting && (
+        <>
+          <div className="flex min-h-0 flex-1">
+            <aside className="bg-surface border-line hidden w-75 shrink-0 flex-col gap-5 border-r p-5 lg:flex">
+              {counters}
+              <div aria-hidden className="bg-line h-px shrink-0" />
+              <NavigatorPanel
+                {...navigator}
+                title="Navigation"
+                onSelect={session.goTo}
+                fill
+              />
+            </aside>
+
+            <main className="min-w-0 flex-1 overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-215 flex-col gap-3 px-4 pt-4 pb-8 sm:px-6 md:pt-6">
+                {!online && (
+                  <Alert
+                    data-testid="offline-alert"
+                    className={cn(
+                      TONE_SOFT.warning,
+                      "[&>svg]:text-warning-ink",
+                    )}
+                  >
+                    <WifiOff aria-hidden />
+                    <AlertTitle>Connexion perdue</AlertTitle>
+                    <AlertDescription>
+                      Vos réponses ne s&apos;enregistrent pas pour
+                      l&apos;instant : réessayez dès le retour de la connexion.
+                      {mode.timer && " Le chronomètre continue."}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                {banners}
+                {!isExam && (
+                  <StatusPill
+                    tone={tutor ? "success" : "info"}
+                    className="self-start"
+                  >
+                    {tutor
+                      ? "Mode tuteur · correction immédiate"
+                      : "Mode test · correction à la fin"}
+                  </StatusPill>
+                )}
+
+                {currentQuestion && (
+                  <QuestionCard
+                    question={withReveal(currentQuestion)}
+                    variant="exam"
+                    questionNumber={session.currentIndex + 1}
                     totalQuestions={totalQuestions}
-                    onPrevious={session.goPrevious}
-                    onNext={session.goNext}
-                    onFinish={session.requestFinish}
-                    finishLabel={isExam ? "Soumettre" : "Terminer la série"}
-                    onValidate={
-                      hasPendingSelection
-                        ? () => void handleConfirmAnswer()
+                    selectedAnswer={selectedAnswer}
+                    onAnswerSelect={(index) => void session.answerSelect(index)}
+                    showCorrectAnswer={isCurrentRevealed}
+                    showDomainBadge={mode.showMeta}
+                    showObjectifBadge={mode.showMeta}
+                    lazyExplanation={
+                      isCurrentRevealed
+                        ? currentCorrection?.explanation
                         : undefined
                     }
-                    isValidating={isConfirming}
+                    lazyReferences={
+                      isCurrentRevealed
+                        ? currentCorrection?.references
+                        : undefined
+                    }
                   />
-                }
-              />
-            )}
+                )}
+              </div>
+            </main>
           </div>
 
-          <aside className="bg-surface border-line sticky top-[calc(var(--shell-offset,0px)+5rem)] hidden w-75 shrink-0 rounded-lg border p-5 lg:block">
-            <NavigatorPanel
-              {...navigator}
-              title={isExam ? "Navigation" : "Questions"}
-              onSelect={session.goTo}
+          {currentQuestion && (
+            <SessionActionBar
+              currentIndex={session.currentIndex}
+              totalQuestions={totalQuestions}
+              onPrevious={session.goPrevious}
+              onNext={session.goNext}
+              onFinish={session.requestFinish}
+              finishLabel={isExam ? "Soumettre" : "Terminer la série"}
+              isFlagged={session.flagged.has(currentQuestion._id)}
+              onFlagToggle={session.toggleFlag}
+              onValidate={
+                hasPendingSelection
+                  ? () => void handleConfirmAnswer()
+                  : undefined
+              }
+              isValidating={isConfirming}
             />
-          </aside>
-        </div>
+          )}
+        </>
       )}
 
       <Calculator

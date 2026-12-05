@@ -85,35 +85,10 @@ describe("QuestionCard", () => {
       expect(option("Paris")).toHaveAttribute("data-state", "default")
     })
 
-    it("marque et démarque la question", () => {
-      const onFlagToggle = vi.fn()
-      const { rerender } = render(
-        <QuestionCard
-          variant="exam"
-          question={mockQuestion}
-          onFlagToggle={onFlagToggle}
-        />,
-      )
+    it("ne porte pas « Marquer » : la passation le place dans sa barre d'actions", () => {
+      render(<QuestionCard variant="exam" question={mockQuestion} isFlagged />)
 
-      const flag = screen.getByTestId("btn-flag")
-      expect(flag).toHaveAccessibleName("Marquer")
-      expect(flag).toHaveAttribute("aria-pressed", "false")
-      fireEvent.click(flag)
-      expect(onFlagToggle).toHaveBeenCalled()
-
-      rerender(
-        <QuestionCard
-          variant="exam"
-          question={mockQuestion}
-          onFlagToggle={onFlagToggle}
-          isFlagged
-        />,
-      )
-      expect(screen.getByTestId("btn-flag")).toHaveAttribute(
-        "data-flagged",
-        "true",
-      )
-      expect(screen.getByTestId("btn-flag")).toHaveAccessibleName("Marquée")
+      expect(screen.queryByTestId("btn-flag")).not.toBeInTheDocument()
     })
 
     it("rend le pied de carte fourni", () => {

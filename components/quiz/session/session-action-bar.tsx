@@ -1,0 +1,110 @@
+"use client"
+
+import { ArrowLeft, ArrowRight, Flag } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+
+type SessionActionBarProps = {
+  currentIndex: number
+  totalQuestions: number
+  onPrevious: () => void
+  onNext: () => void
+  onFinish: () => void
+  /** « Terminer la série », « Soumettre ». */
+  finishLabel: string
+  isFlagged?: boolean
+  onFlagToggle: () => void
+  /** Mode tuteur : un choix attend sa validation. */
+  onValidate?: () => void
+  isValidating?: boolean
+}
+
+/**
+ * Barre d'actions de la passation, au pied de l'écran : « Marquer »,
+ * « Précédente » et l'action primaire à gauche, la fin de la série à droite,
+ * aux emplacements de l'examen réel. L'action primaire est UN bouton de
+ * largeur minimale fixe dont le rôle change (valider le choix en tuteur,
+ * question suivante) : il ne bouge pas, et le focus clavier le suit d'une
+ * étape à l'autre. La fin n'est jamais l'action primaire : elle reste en
+ * contour, loin de « Suivante ».
+ */
+export const SessionActionBar = ({
+  currentIndex,
+  totalQuestions,
+  onPrevious,
+  onNext,
+  onFinish,
+  finishLabel,
+  isFlagged = false,
+  onFlagToggle,
+  onValidate,
+  isValidating = false,
+}: SessionActionBarProps) => {
+  // À la dernière question, « Suivante » reste focalisable (`aria-disabled`) :
+  // un bouton `disabled` perdrait le focus clavier qui vient de l'activer.
+  const atEnd = !onValidate && currentIndex === totalQuestions - 1
+
+  return (
+    <footer
+      data-testid="session-action-bar"
+      className="bg-surface border-line flex h-16 shrink-0 items-center gap-2 border-t px-3 sm:px-5 lg:gap-3"
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        data-testid="btn-flag"
+        data-flagged={isFlagged}
+        aria-pressed={isFlagged}
+        onClick={onFlagToggle}
+        className={cn(
+          "max-md:size-11 max-md:shrink-0 max-md:px-0",
+          isFlagged &&
+            "border-warning-line bg-warning-soft text-warning-ink hover:bg-warning-soft hover:text-warning-ink",
+        )}
+      >
+        <Flag aria-hidden className={cn(isFlagged && "fill-current")} />
+        <span className="max-md:sr-only">
+          {isFlagged ? "Marquée" : "Marquer"}
+        </span>
+      </Button>
+      <span aria-hidden className="bg-line hidden h-6 w-px md:block" />
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onPrevious}
+        disabled={currentIndex === 0}
+        data-testid="btn-previous"
+        className="max-md:size-11 max-md:shrink-0 max-md:px-0"
+      >
+        <ArrowLeft aria-hidden />
+        <span className="max-md:sr-only">Précédente</span>
+      </Button>
+      <Button
+        size="sm"
+        onClick={onValidate ?? (atEnd ? undefined : onNext)}
+        disabled={!!onValidate && isValidating}
+        aria-disabled={atEnd || undefined}
+        data-testid={onValidate ? "btn-validate-answer" : "btn-next"}
+        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-md:h-11 max-md:min-w-0 max-md:flex-1 md:min-w-44"
+      >
+        {onValidate ? (
+          "Valider ma réponse"
+        ) : (
+          <>
+            Suivante
+            <ArrowRight aria-hidden />
+          </>
+        )}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onFinish}
+        data-testid="btn-finish"
+        className="max-md:h-11 md:ml-auto"
+      >
+        {finishLabel}
+      </Button>
+    </footer>
+  )
+}

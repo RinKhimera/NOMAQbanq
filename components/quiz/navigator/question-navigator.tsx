@@ -52,6 +52,8 @@ type NavigatorPanelProps = {
   columns: 5 | 8
   kind: "passation" | "correction"
   title?: string
+  /** La grille occupe la hauteur restante de sa colonne et y défile seule. */
+  fill?: boolean
 }
 
 /**
@@ -66,28 +68,34 @@ export const NavigatorPanel = ({
   columns,
   kind,
   title = "Questions",
+  fill = false,
 }: NavigatorPanelProps) => {
   const count = (state: NavigatorCellState) =>
     cells.filter((c) => c.state === state).length
-  const answered = cells.filter((c) => c.state !== "unanswered").length
   const legend = LEGEND[kind].filter(
     (state) => kind === "passation" || state === "correct" || count(state) > 0,
   )
 
   return (
-    <nav aria-label="Navigation des questions" className="flex flex-col gap-4">
+    <nav
+      aria-label="Navigation des questions"
+      className={cn("flex flex-col gap-4", fill && "min-h-0 flex-1")}
+    >
       <div className="flex items-baseline justify-between">
         <span className="text-ink-3 font-mono text-xs font-medium tracking-[0.06em] uppercase">
           {title}
         </span>
-        <span className="text-ink-3 font-mono text-xs">
-          {kind === "passation" ? answered : count("correct")}/{cells.length}
-        </span>
+        {kind === "correction" && (
+          <span className="text-ink-3 font-mono text-xs">
+            {count("correct")}/{cells.length}
+          </span>
+        )}
       </div>
 
       <ol
         className={cn(
-          "grid max-h-[min(52vh,460px)] gap-1 overflow-y-auto p-0.5",
+          "grid content-start gap-1 overflow-y-auto p-0.5",
+          fill ? "min-h-0 flex-1" : "max-h-[min(52vh,460px)]",
           columns === 8
             ? "grid-cols-8 max-[400px]:grid-cols-5 max-md:grid-cols-6"
             : "grid-cols-5",
@@ -179,6 +187,8 @@ type NavigatorSheetProps = NavigatorPanelProps & {
    */
   handsOffFocus?: boolean
   triggerClassName?: string
+  /** Contenu placé au-dessus de la grille (compteurs de la passation). */
+  header?: ReactNode
   /** Contenu ajouté sous la grille (outils). */
   children?: ReactNode
 }
@@ -188,6 +198,7 @@ export const NavigatorSheet = ({
   onSelect,
   handsOffFocus = false,
   triggerClassName,
+  header,
   children,
   ...panel
 }: NavigatorSheetProps) => {
@@ -229,6 +240,7 @@ export const NavigatorSheet = ({
           <SheetTitle className="text-base">Questions</SheetTitle>
         </SheetHeader>
         <div className="flex flex-col gap-4 px-5 py-4">
+          {header}
           <NavigatorPanel {...panel} onSelect={select} />
           {children}
         </div>
