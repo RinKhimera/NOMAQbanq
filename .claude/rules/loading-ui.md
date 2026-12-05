@@ -143,8 +143,8 @@ revanche correct — c'est exactement ce qu'on écrirait.
 hérite** avant de conclure qu'elle n'en a pas besoin.
 
 Les pages de passation (`app/(passation)/`, série et examen blanc) vivent hors
-de la coquille : leur `loading.tsx` est `PassationSkeleton` (barre, carte,
-navigateur), pas le squelette de la page de configuration qu'un même URL de
+de la coquille : leur `loading.tsx` est `PassationSkeleton` (barre, colonne du
+navigateur, carte, barre d'actions), pas le squelette de la page de configuration qu'un même URL de
 segment porte dans `(dashboard)`. Les résultats d'une série
 (`entrainement/[sessionId]/resultats`) déclarent le leur pour la même raison.
 

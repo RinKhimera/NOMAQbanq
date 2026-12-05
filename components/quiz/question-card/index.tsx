@@ -69,7 +69,6 @@ export const QuestionCard = ({
   onAnswerSelect,
   disabled = false,
   isFlagged = false,
-  onFlagToggle,
   userAnswer,
   userVerdict,
   isExpanded = false,
@@ -174,29 +173,6 @@ export const QuestionCard = ({
             careDimension={question.careDimension}
             physicianActivity={question.physicianActivity}
           />
-
-          {isExam && onFlagToggle && (
-            <Button
-              variant="ghost"
-              size="sm"
-              data-testid="btn-flag"
-              data-flagged={isFlagged}
-              aria-pressed={isFlagged}
-              onClick={onFlagToggle}
-              className={cn(
-                "ml-auto h-7 gap-1.5 border px-2 max-md:h-11",
-                isFlagged
-                  ? "border-warning-line bg-warning-soft text-warning-ink hover:bg-warning-soft hover:text-warning-ink"
-                  : "text-ink-3 border-transparent",
-              )}
-            >
-              <Flag
-                aria-hidden
-                className={cn("size-3.5", isFlagged && "fill-current")}
-              />
-              {isFlagged ? "Marquée" : "Marquer"}
-            </Button>
-          )}
 
           {isReview && (
             <div className="ml-auto flex items-center gap-2">

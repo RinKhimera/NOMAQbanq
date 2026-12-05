@@ -22,7 +22,7 @@ test.describe("Entraînement — page de résultats", () => {
     await entrainement.setQuestionCount(5)
     await entrainement.startSession()
 
-    // Answer 3 questions quickly then finish early via header finish button
+    // Answer 3 questions quickly then finish early (btn-finish is on every question)
     for (let i = 1; i <= 5; i++) {
       await entrainement.waitForQuestion(i, 5)
       await entrainement.selectAnswer(i % 4)

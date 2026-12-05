@@ -127,9 +127,120 @@ describe("QuizRunner", () => {
 
     fireEvent.click(navigatorCell(3))
     expect(screen.getByText("Vignette q3")).toBeInTheDocument()
-    expect(screen.getByTestId("btn-finish")).toHaveTextContent(
-      "Terminer la série",
+    expect(screen.getByTestId("btn-next")).toHaveAttribute(
+      "aria-disabled",
+      "true",
     )
+  })
+
+  it("la fin de la série se demande depuis la barre d'actions, dès la première question", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{}}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    expect(screen.queryByTestId("btn-header-finish")).not.toBeInTheDocument()
+    const finish = screen.getByTestId("btn-finish")
+    expect(finish).toHaveTextContent("Terminer la série")
+    fireEvent.click(finish)
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  })
+
+  it("changer de question ramène la zone de la question en haut", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{}}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    const pane = screen.getByRole("main", { name: "Question" })
+    pane.scrollTop = 240
+    fireEvent.click(screen.getByTestId("btn-next"))
+    expect(screen.getByText("Vignette q2")).toBeInTheDocument()
+    expect(pane.scrollTop).toBe(0)
+  })
+
+  it("les compteurs suivent les réponses et les marques", async () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{}}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    const counter = (key: string) => screen.getAllByTestId(`counter-${key}`)[0]
+    expect(counter("total")).toHaveTextContent("3")
+    expect(counter("answered")).toHaveTextContent("0")
+    expect(counter("unanswered")).toHaveTextContent("3")
+    expect(counter("flagged")).toHaveTextContent("0")
+
+    fireEvent.click(screen.getByTestId("answer-option-0"))
+    fireEvent.click(screen.getByTestId("btn-flag"))
+    await waitFor(() => {
+      expect(counter("answered")).toHaveTextContent("1")
+      expect(counter("unanswered")).toHaveTextContent("2")
+      expect(counter("flagged")).toHaveTextContent("1")
+    })
+  })
+
+  it("la barre du haut ne porte pas de jauge de progression", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{ q1: { selected: "Aspirine" } }}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+  })
+
+  it("le panneau « Questions » s'ouvre sur les compteurs, sans décompte en double", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{ q1: { selected: "Aspirine" } }}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    expect(screen.queryByText("1/3")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId("btn-questions"))
+    const sheet = screen.getByRole("dialog")
+    expect(within(sheet).getByTestId("counter-answered")).toHaveTextContent("1")
+    expect(within(sheet).queryByText("1/3")).not.toBeInTheDocument()
+  })
+
+  it("les touches de défilement atteignent la question depuis la barre d'actions", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{}}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    const pane = screen.getByRole("main", { name: "Question" })
+    fireEvent.keyDown(screen.getByTestId("btn-next"), { key: "ArrowDown" })
+    expect(pane.scrollTop).toBe(40)
+    fireEvent.keyDown(screen.getByTestId("btn-next"), { key: "Home" })
+    expect(pane.scrollTop).toBe(0)
+
+    // Jumeau : la grille du navigateur garde ses propres touches.
+    fireEvent.keyDown(navigatorCell(1), { key: "ArrowDown" })
+    expect(pane.scrollTop).toBe(0)
   })
 
   it("la calculatrice s'ouvre en panneau et Échap rend le focus à son bouton", () => {
@@ -160,7 +271,7 @@ describe("QuizRunner", () => {
     expect(button).toHaveFocus()
   })
 
-  it("« Suivante » garde le focus clavier d'une question à l'autre, jusqu'à la fin de la série", () => {
+  it("« Suivante » garde le focus clavier d'une question à l'autre, jusqu'à la dernière", () => {
     render(
       <QuizRunner
         questions={questions}
@@ -177,7 +288,8 @@ describe("QuizRunner", () => {
     expect(screen.getByTestId("btn-next")).toHaveFocus()
 
     fireEvent.click(screen.getByTestId("btn-next"))
-    expect(screen.getByTestId("btn-finish")).toHaveFocus()
+    expect(screen.getByText("Vignette q3")).toBeInTheDocument()
+    expect(screen.getByTestId("btn-next")).toHaveFocus()
   })
 
   it("mode tuteur : l'explication repliée sur une question est rouverte sur la suivante", () => {

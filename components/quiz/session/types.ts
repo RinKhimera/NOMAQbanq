@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import type { QuizMode } from "@/components/quiz/runner/types"
 import type { TimeZone } from "@/lib/attempt-clock"
 
@@ -11,12 +12,15 @@ export type SessionHeaderProps = {
   modeLabel?: string
   currentIndex: number
   totalQuestions: number
-  answeredCount: number
+  /** Absent : pas de jauge des réponses (passation : compteurs en colonne). */
+  answeredCount?: number
+  /** Outils de la passation (panneau « Questions », calculatrice, valeurs de laboratoire). */
+  tools?: ReactNode
   /** Chrono déjà formaté et son palier ; absent = pas de chrono. */
   timer?: { label: string; zone: TimeZone }
   /** Présent seulement quand la pause unique est encore disponible. */
   onPause?: () => void
-  /** Absent : pas de bouton « Terminer » (évaluation gratuite). */
+  /** Présent : bouton « Terminer » (évaluation gratuite). La passation finit par sa barre d'actions. */
   onFinish?: () => void
   /** `false` dans une démo intégrée à une page (vitrine). */
   sticky?: boolean

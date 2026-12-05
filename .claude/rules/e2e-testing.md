@@ -94,8 +94,11 @@ here` + `No tests found` (faux « tout est cassé »). Passer par le **script**
 ## Sélecteurs — `data-testid` obligatoires sur l'interactif
 
 Ne JAMAIS utiliser de sélecteurs CSS génériques (ils matchent la sidebar/header).
-Convention quiz : `answer-option-{i}`, `btn-next/previous/finish/flag`,
-`btn-header-finish`, `pause-overlay`, `pause-timer`, `btn-resume-exam`,
+Convention quiz : `answer-option-{i}`, `btn-next/previous/finish/flag`
+(barre d'actions de la passation ; `btn-finish` y est présent à toute
+question, `btn-validate-answer` remplace `btn-next` en tuteur),
+`btn-header-finish` (évaluation gratuite seulement), `counter-{total|answered|unanswered|flagged}`,
+`pause-overlay`, `pause-timer`, `btn-resume-exam`,
 `explanation-content`, `explanation-images`, `citation` (appel de citation
 cliquable, rendu partagé `components/shared/correction.tsx`), `citation-popover`
 (sa bulle), `score-percentage`, `score-badge`, `score-progress`,
@@ -146,7 +149,9 @@ navigateur (`answered|unanswered|correct|incorrect|withheld`) : un état se lit
 par attribut, jamais par une classe de couleur. Tout nouveau composant
 interactif (quiz, **F2 audience**, etc.) doit recevoir un `data-testid` stable.
 
-- **Passation** : « Question 3 / 10 » figure dans la barre ET dans la carte →
+- **Passation** : à la dernière question, `btn-next` est `aria-disabled`,
+  jamais remplacé par la fin ; `btn-previous` l'est à la première. Les compteurs existent en double (colonne et
+  Sheet) quand le Sheet est ouvert. « Question 3 / 10 » figure dans la barre ET dans la carte →
   `getByRole("heading", { name: "Question 3 / 10" })` (la carte). Le titre de la
   série ou de l'examen est le `h1` de la page. Sous 1024 px, le navigateur de
   questions vit dans le Sheet ouvert par `btn-questions` ; la colonne masquée

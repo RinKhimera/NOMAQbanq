@@ -44,10 +44,9 @@ export type QuestionCardProps = {
   selectedAnswer?: string | null
   onAnswerSelect?: (answerIndex: number) => void
   disabled?: boolean
-  isFlagged?: boolean
-  onFlagToggle?: () => void
 
   // === Correction (variant="review") ===
+  isFlagged?: boolean
   userAnswer?: string | null
   /**
    * Verdict enregistré de la réponse, fixé contre la clé du moment : fait
