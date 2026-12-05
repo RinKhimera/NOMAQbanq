@@ -3,6 +3,7 @@ import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   experimental: {
+    agentUpgrade: "security",
     optimizePackageImports: ["@tabler/icons-react", "lucide-react", "recharts"],
     // Pas de `serverActions.bodySizeLimit` : les uploads passent en presigned
     // POST direct vers S3, aucun fichier ne transite par une Server Action.
