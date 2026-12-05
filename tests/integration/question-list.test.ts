@@ -135,13 +135,14 @@ describe("liste des questions : filtres et compteurs", () => {
       all: 4,
       toVerify: 1,
       noReferences: 2,
+      unclassified: 4,
     })
     expect(
       await getQuestionTabCounts({
         domain: DOMAIN,
         objective: await objectiveIdFor("Dyspnée"),
       }),
-    ).toEqual({ all: 1, toVerify: 1, noReferences: 0 })
+    ).toEqual({ all: 1, toVerify: 1, noReferences: 0, unclassified: 1 })
   })
 
   it("le total de la page est le compteur de l'onglet courant", async () => {
