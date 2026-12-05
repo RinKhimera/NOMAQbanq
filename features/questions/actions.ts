@@ -36,6 +36,7 @@ import { lockFor } from "./answer-key-lock"
 import {
   type QuestionExportRow,
   type QuestionSelection,
+  classifiableSql,
   getQuestionById,
   getQuestionExams,
   getQuestionsForExport,
@@ -466,7 +467,7 @@ export const classifyQuestion = async (
     const updated = await db
       .update(questions)
       .set({ careDimension, physicianActivity })
-      .where(and(eq(questions.id, id), isNull(questions.deletedAt)))
+      .where(and(eq(questions.id, id), classifiableSql))
       .returning({ id: questions.id })
     if (updated.length === 0) return fail("Question introuvable")
     revalidatePath("/admin/questions")

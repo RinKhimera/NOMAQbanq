@@ -261,7 +261,10 @@ colonne)` dans le WHERE des canaux de
   `classifyQuestion` n'écrit qu'elles : sans verrou (la dernière écriture
   gagne), permise sur une question figée, sans effet sur la clé confirmée.
   « À classer » a une forme SQL, `unclassifiedSql` (onglet, compteur, export,
-  file `getClassificationQueue`), et une forme TS, `isClassified`. Le
+  file `getClassificationQueue`), et une forme TS, `isClassified`. La file et
+  `classifyQuestion` couvrent aussi une question supprimée qu'un examen
+  contient encore (`classifiableSql`) : sans elle, le rendement de cet examen
+  ne s'afficherait jamais. L'onglet de la liste ne montre que la banque. Le
   classement n'atteint les composants qu'en correction : `toQuizQuestion` ne
   le porte pas à `level: null` ; le select de passation d'un examen ne le lit
   pas, celui d'une série le lit et le pont l'écarte (filet :

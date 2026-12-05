@@ -882,12 +882,25 @@ export type ClassificationQueue = {
   progress: { classified: number; total: number }
 }
 
+/**
+ * Ce qui se classe : les questions de la banque et, parmi les supprimées,
+ * celles qu'un examen contient encore. Le rendement d'un examen exige que
+ * toutes ses questions soient classées, supprimées comprises.
+ */
+export const classifiableSql = sql<boolean>`(
+  "questions"."deleted_at" is null
+  or exists (
+    select 1 from exam_questions cq where cq.question_id = ${QUESTION_ID}
+  )
+)`
+
 /** Questions livrées d'un coup à l'écran de classement. */
 const CLASSIFICATION_BATCH_SIZE = 25
 
 /**
- * [Admin] File des questions à classer, regroupées par objectif du CMC. Une
- * question classée quitte la file : `skip` ne compte donc que les questions
+ * [Admin] File des questions à classer, regroupées par objectif du CMC, les
+ * supprimées encore en examen comprises (la liste, elle, ne montre que la
+ * banque). Une question classée quitte la file : `skip` ne compte donc que les questions
  * passées sans être classées.
  */
 export const getClassificationQueue = async ({
@@ -898,7 +911,10 @@ export const getClassificationQueue = async ({
   skip?: number
 }): Promise<ClassificationQueue> => {
   await requireRole(["admin"])
-  const inDomain = selectionWhere({ domain })
+  const inDomain = and(
+    classifiableSql,
+    domain ? eq(questions.domain, domain) : undefined,
+  )
   const offset = Number.isFinite(skip) ? clamp(skip, 0, 100_000) : 0
   const [rows, [counts]] = await Promise.all([
     db

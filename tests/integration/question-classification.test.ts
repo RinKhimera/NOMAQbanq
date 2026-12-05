@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { db } from "@/db"
 import { questionExplanations, questions, user } from "@/db/schema"
@@ -351,8 +351,56 @@ describe("file des questions à classer", () => {
     expect(first.items.map((q) => q.id)).not.toContain(rest.items[0].id)
   })
 
+  it("garde une question supprimée qu'un examen contient encore, et permet de la classer", async () => {
+    const domain = "Domaine des supprimées"
+    const kept = await seed({ label: "supprimée en examen", domain })
+    const gone = await seed({ label: "supprimée hors examen", domain })
+    await seedExam({
+      title: "Examen clos (classement)",
+      createdBy: ADMIN_ID,
+      startDate: Date.now() - 7200_000,
+      endDate: Date.now() - 3600_000,
+      questionIds: [kept],
+    })
+    await db
+      .update(questions)
+      .set({ deletedAt: new Date() })
+      .where(inArray(questions.id, [kept, gone]))
+
+    const queue = await getClassificationQueue({ domain })
+    expect(queue.items.map((q) => q.id)).toEqual([kept])
+    expect(queue.remaining).toBe(1)
+    expect(queue.progress).toEqual({ classified: 0, total: 1 })
+
+    expect(
+      await classifyQuestion({
+        id: gone,
+        careDimension: "acute",
+        physicianActivity: "management",
+      }),
+    ).toEqual({ success: false, error: "Question introuvable" })
+    expect(
+      await classifyQuestion({
+        id: kept,
+        careDimension: "acute",
+        physicianActivity: "management",
+      }),
+    ).toEqual({ success: true })
+    expect((await getClassificationQueue({ domain })).progress).toEqual({
+      classified: 1,
+      total: 1,
+    })
+  })
+
   it("sans domaine, couvre toute la banque", async () => {
-    const queue = await getClassificationQueue({})
-    expect(queue.items.map((q) => q.id)).toContain(ids.elsewhere)
+    const [all, here, elsewhere] = await Promise.all([
+      getClassificationQueue({}),
+      getClassificationQueue({ domain: DOMAIN }),
+      getClassificationQueue({ domain: OTHER_DOMAIN }),
+    ])
+    expect(elsewhere.items.map((q) => q.id)).toEqual([ids.elsewhere])
+    expect(all.remaining).toBeGreaterThanOrEqual(
+      here.remaining + elsewhere.remaining,
+    )
   })
 })

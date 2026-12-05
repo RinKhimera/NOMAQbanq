@@ -53,7 +53,8 @@ _Avoid_ : catégorie, sous-catégorie, compétence
 **Question à classer** :
 Une question à qui il manque la dimension des soins ou l'activité du médecin.
 Elle sert comme les autres en entraînement et en examen ; créer ou modifier
-une question oblige à la classer.
+une question oblige à la classer. Une question supprimée qu'un examen contient
+encore reste à classer.
 _Avoid_ : question sans catégorie, question incomplète
 
 **Rendement** :
