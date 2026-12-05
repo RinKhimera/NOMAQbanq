@@ -42,6 +42,8 @@ beforeAll(async () => {
       options: ["A", "B", "C", "D"],
       objectiveId: TEST_OBJECTIVE_ID,
       domain: DOMAIN,
+      careDimension: "acute" as const,
+      physicianActivity: "assessment" as const,
     })),
   )
   await db.insert(questionExplanations).values(
@@ -176,9 +178,14 @@ describe("mode entraînement", () => {
 
       // Answered question → correctAnswer revealed
       expect(v1!.questions[0].correctAnswer).toBeDefined()
+      expect(v1!.questions[0]).toMatchObject({
+        careDimension: "acute",
+        physicianActivity: "assessment",
+      })
 
       // Unanswered question → correctAnswer NOT revealed (anti-cheat)
       expect(v1!.questions[1].correctAnswer).toBeUndefined()
+      expect(v1!.questions[1]).not.toHaveProperty("physicianActivity")
     } finally {
       await abandonTrainingSession({ sessionId })
     }

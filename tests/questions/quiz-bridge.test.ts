@@ -62,6 +62,49 @@ describe("QuizBridge — toQuizQuestion", () => {
   })
 })
 
+describe("QuizBridge — classement du CMC", () => {
+  const classified = {
+    ...row,
+    careDimension: "acute" as const,
+    physicianActivity: "management" as const,
+  }
+
+  it("sans niveau de révélation : ni dimension ni activité", () => {
+    const q = toQuizQuestion(classified, [], AnswerKeyLock.none(), null)
+    expect(q).not.toHaveProperty("careDimension")
+    expect(q).not.toHaveProperty("physicianActivity")
+  })
+
+  it("en correction : le classement accompagne la question", () => {
+    expect(
+      toQuizQuestion(classified, [], AnswerKeyLock.none(), "key"),
+    ).toMatchObject({ careDimension: "acute", physicianActivity: "management" })
+  })
+
+  it("clé retenue : ni dimension ni activité, l'activité du médecin écarterait des choix", () => {
+    const q = toQuizQuestion(
+      classified,
+      [],
+      AnswerKeyLock.fromIds(["q1"]),
+      "key",
+    )
+    expect(q).toMatchObject({ keyWithheld: true })
+    expect(q).not.toHaveProperty("careDimension")
+    expect(q).not.toHaveProperty("physicianActivity")
+  })
+
+  it("une question à classer garde ses valeurs nulles", () => {
+    expect(
+      toQuizQuestion(
+        { ...row, careDimension: null, physicianActivity: null },
+        [],
+        AnswerKeyLock.none(),
+        "correction",
+      ),
+    ).toMatchObject({ careDimension: null, physicianActivity: null })
+  })
+})
+
 describe("QuizBridge — groupImages", () => {
   // Le tri par position appartient à la requête (`fetchImages`) : le
   // regroupement garde l'ordre des lignes reçues.

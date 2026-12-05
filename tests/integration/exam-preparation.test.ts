@@ -688,6 +688,8 @@ describe("verrou de clé et question figée", () => {
         references: [],
         objectiveId: TEST_OBJECTIVE_ID,
         domain: "Cardiologie",
+        careDimension: "acute" as const,
+        physicianActivity: "management" as const,
       }),
     ).toEqual({ success: true })
 

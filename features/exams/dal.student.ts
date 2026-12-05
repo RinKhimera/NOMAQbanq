@@ -812,6 +812,8 @@ export const getParticipantExamResults = async (
       correctAnswer: questions.correctAnswer,
       objectifCMC: objectiveLabelSql,
       domain: questions.domain,
+      careDimension: questions.careDimension,
+      physicianActivity: questions.physicianActivity,
     })
     .from(examQuestions)
     .innerJoin(questions, eq(questions.id, examQuestions.questionId))

@@ -41,6 +41,8 @@ const SENSITIVE = [
   "references",
   "isCorrect",
   "explanationImages",
+  "careDimension",
+  "physicianActivity",
 ] as const
 
 const DAY = 24 * 60 * 60 * 1000
@@ -85,6 +87,8 @@ beforeAll(async () => {
       options: ["A", "B", "C", "D"],
       objectiveId: TEST_OBJECTIVE_ID,
       domain: DOMAIN,
+      careDimension: "acute" as const,
+      physicianActivity: "management" as const,
     })),
   )
   await db.insert(questionExplanations).values(

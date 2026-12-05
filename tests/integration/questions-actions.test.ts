@@ -56,6 +56,8 @@ const base = {
   references: ["R1"],
   objectiveId: TEST_OBJECTIVE_ID,
   domain: "Autres" as const,
+  careDimension: "acute" as const,
+  physicianActivity: "management" as const,
 }
 
 const makeOne = async () => {

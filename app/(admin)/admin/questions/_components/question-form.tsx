@@ -27,6 +27,7 @@ import { countLabel } from "@/components/admin/question-detail/labels"
 import { QuestionImageUploader } from "@/components/admin/question-image-uploader"
 import { QuestionCard } from "@/components/quiz/question-card"
 import { optionLetter } from "@/components/quiz/question-card/answer-option"
+import { ClassificationPicker } from "@/components/shared/classification-picker"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import {
   StepCard,
@@ -70,6 +71,12 @@ import {
   splitReferenceEntry,
 } from "@/features/questions/normalization"
 import { useLeaveGuard } from "@/hooks/use-leave-guard"
+import {
+  CARE_DIMENSIONS,
+  CARE_DIMENSION_INFO,
+  PHYSICIAN_ACTIVITIES,
+  PHYSICIAN_ACTIVITY_INFO,
+} from "@/lib/cmc-classification"
 import { NBSP, formatDeadline, formatLongDate } from "@/lib/format"
 import { callAction } from "@/lib/safe-action"
 import { TOUCH_SIZE } from "@/lib/touch-target"
@@ -906,6 +913,38 @@ export const QuestionForm = ({
                   )}
               </div>
             </div>
+            <ClassificationPicker
+              legend="Dimension des soins"
+              values={CARE_DIMENSIONS}
+              info={CARE_DIMENSION_INFO}
+              value={values.careDimension}
+              onChange={(careDimension) =>
+                setValues((v) => ({ ...v, careDimension }))
+              }
+              invalid={failing("classement-cmc") && !values.careDimension}
+              testIdPrefix="care-dimension"
+            />
+            {failing("classement-cmc") && !values.careDimension && (
+              <Message tone="danger">
+                Choisissez la dimension des soins.
+              </Message>
+            )}
+            <ClassificationPicker
+              legend="Activité du médecin"
+              values={PHYSICIAN_ACTIVITIES}
+              info={PHYSICIAN_ACTIVITY_INFO}
+              value={values.physicianActivity}
+              onChange={(physicianActivity) =>
+                setValues((v) => ({ ...v, physicianActivity }))
+              }
+              invalid={failing("classement-cmc") && !values.physicianActivity}
+              testIdPrefix="physician-activity"
+            />
+            {failing("classement-cmc") && !values.physicianActivity && (
+              <Message tone="danger">
+                Choisissez l&apos;activité du médecin.
+              </Message>
+            )}
           </StepCard>
 
           <StepCard

@@ -345,6 +345,8 @@ export const getTrainingSessionById = async (
       correctAnswer: questions.correctAnswer,
       objectifCMC: objectiveLabelSql,
       domain: questions.domain,
+      careDimension: questions.careDimension,
+      physicianActivity: questions.physicianActivity,
       explanation: questionExplanations.explanation,
       references: questionExplanations.references,
     })
@@ -470,6 +472,8 @@ export const getTrainingSessionResults = async (
       correctAnswer: questions.correctAnswer,
       objectifCMC: objectiveLabelSql,
       domain: questions.domain,
+      careDimension: questions.careDimension,
+      physicianActivity: questions.physicianActivity,
       explanation: questionExplanations.explanation,
       references: questionExplanations.references,
     })

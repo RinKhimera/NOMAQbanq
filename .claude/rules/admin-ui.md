@@ -40,11 +40,28 @@ paths:
 ## Questions : liste et page de détail
 
 - **Liste** `/admin/questions` : onglets à compteur (Toutes, Clé à vérifier,
-  Sans références, un seul passage SQL : `getQuestionTabCounts`), recherche,
-  domaine, `FilterPanelButton` (images, dernière utilisation, examen précis,
-  objectif dépendant du domaine), 20 lignes par offset. Tout l'état vit dans
-  l'URL (`question-params.ts` :
-  `?q=&onglet=&domaine=&objectif=&images=&depuis=&examen=&tri=&ordre=&page=`).
+  Sans références, Sans classement, un seul passage SQL :
+  `getQuestionTabCounts`), recherche, domaine, `FilterPanelButton` (images,
+  dernière utilisation, examen précis, objectif dépendant du domaine,
+  dimension des soins, activité du médecin), 20 lignes par offset. Tout l'état
+  vit dans l'URL (`question-params.ts` :
+  `?q=&onglet=&domaine=&objectif=&images=&dimension=&activite=&depuis=&examen=&tri=&ordre=&page=`).
+  Chaque ligne porte son classement (`ClassificationPills`, `showMissing`).
+- **Classer les questions** `/admin/questions/classer` (bouton de l'en-tête
+  de la liste, toujours présent, et du bandeau de l'onglet « Sans
+  classement », sur le domaine filtré) : la file
+  `getClassificationQueue`, par lots de 25, regroupée par objectif. Une
+  question classée quitte la file ; « Passer » la laisse et l'écran saute les
+  questions passées (`?domaine=&passees=`). L'écran avance sur son état local
+  (classées et passées de ce lot) : chaque enregistrement relit la file
+  (`revalidatePath` de l'action), d'où le décompte borné aux questions que le
+  lot montre encore ; l'écran ne navigue qu'au lot épuisé.
+  Une question supprimée encore en examen y est signalée, sans lien vers sa
+  fiche. Raccourcis : 1 à 4 (touche physique, sans Maj sur un clavier AZERTY)
+  pour la dimension puis l'activité, Retour arrière, Entrée, S ; ignorés dans
+  un champ. Entrée enregistre un classement complet où que soit le focus,
+  sauf sur un lien ; incomplet, elle garde son rôle sur l'élément focalisé.
+  Le formulaire de question porte les deux mêmes choix (`ClassificationPicker`), obligatoires.
 - **Détail** `/admin/questions/[id]` : page seule, fil d'Ariane. Elle porte
   les paramètres de la liste d'où l'on vient : précédent / suivant
   (`getQuestionNeighbors`, mêmes filtres et même ordre que la liste, à travers

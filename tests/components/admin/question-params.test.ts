@@ -4,6 +4,8 @@ import {
   pageOfPosition,
   panelFilterCount,
   parseQuestionList,
+  parseSkipped,
+  questionClassifyHref,
   questionHref,
   serializeQuestionList,
   toQuestionFilters,
@@ -100,5 +102,71 @@ describe("état d'URL de la liste des questions", () => {
     expect(pageOfPosition(1)).toBe(1)
     expect(pageOfPosition(20)).toBe(1)
     expect(pageOfPosition(21)).toBe(2)
+  })
+})
+
+describe("classement du CMC dans l'état de la liste", () => {
+  it("l'onglet « Sans classement » et les deux filtres font l'aller-retour", () => {
+    const state = {
+      ...DEFAULT_QUESTION_LIST,
+      tab: "unclassified" as const,
+      careDimension: "health_promotion" as const,
+      physicianActivity: "management" as const,
+    }
+    const query = serializeQuestionList(state).toString()
+    expect(query).toBe(
+      "onglet=sans-classement&dimension=promotion&activite=prise-en-charge",
+    )
+    expect(parse(query)).toEqual(state)
+  })
+
+  it("une valeur forgée retombe sur « toutes »", () => {
+    expect(parse("dimension=nimporte&activite=acute")).toEqual(
+      DEFAULT_QUESTION_LIST,
+    )
+  })
+
+  it("deviennent des filtres de la DAL et comptent dans le panneau", () => {
+    const state = {
+      ...DEFAULT_QUESTION_LIST,
+      tab: "unclassified" as const,
+      careDimension: "chronic" as const,
+      physicianActivity: "communication" as const,
+    }
+    expect(toQuestionFilters(state)).toMatchObject({
+      unclassified: true,
+      careDimension: "chronic",
+      physicianActivity: "communication",
+    })
+    expect(toQuestionFilters(DEFAULT_QUESTION_LIST)).toMatchObject({
+      unclassified: undefined,
+      careDimension: undefined,
+      physicianActivity: undefined,
+    })
+    expect(panelFilterCount(state)).toBe(2)
+  })
+
+  it("l'écran de classement reprend le domaine filtré, rien d'autre", () => {
+    expect(questionClassifyHref("")).toBe("/admin/questions/classer")
+    expect(questionClassifyHref("Hémato-oncologie")).toBe(
+      "/admin/questions/classer?domaine=H%C3%A9mato-oncologie",
+    )
+  })
+})
+
+describe("écran de classement : paramètres d'URL", () => {
+  it("porte le domaine et le nombre de questions passées", () => {
+    expect(questionClassifyHref("Cardiologie", 3)).toBe(
+      "/admin/questions/classer?domaine=Cardiologie&passees=3",
+    )
+    expect(questionClassifyHref("", 0)).toBe("/admin/questions/classer")
+  })
+
+  it("écarte un nombre de questions passées forgé", () => {
+    expect(parseSkipped(new URLSearchParams("passees=3"))).toBe(3)
+    expect(parseSkipped(new URLSearchParams("passees=-2"))).toBe(0)
+    expect(parseSkipped(new URLSearchParams("passees=1.5"))).toBe(0)
+    expect(parseSkipped(new URLSearchParams("passees=abc"))).toBe(0)
+    expect(parseSkipped(new URLSearchParams(""))).toBe(0)
   })
 })

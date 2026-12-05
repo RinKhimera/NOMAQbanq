@@ -118,6 +118,8 @@ const questionInput = {
   explanation: "parce que",
   objectiveId: "obj-1",
   domain: "Cardiologie",
+  careDimension: "acute" as const,
+  physicianActivity: "management" as const,
 }
 
 const answerKey = (correctAnswer: string) => ({

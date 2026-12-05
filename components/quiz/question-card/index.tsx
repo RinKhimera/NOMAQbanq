@@ -9,6 +9,7 @@ import {
   Hourglass,
 } from "lucide-react"
 import { Fragment } from "react"
+import { ClassificationPills } from "@/components/shared/classification-pills"
 import { QuestionImageGallery } from "@/components/shared/question-image-gallery"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -169,6 +170,10 @@ export const QuestionCard = ({
               {question.objectifCMC}
             </Badge>
           )}
+          <ClassificationPills
+            careDimension={question.careDimension}
+            physicianActivity={question.physicianActivity}
+          />
 
           {isExam && onFlagToggle && (
             <Button

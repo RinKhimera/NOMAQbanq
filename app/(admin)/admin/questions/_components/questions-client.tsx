@@ -21,6 +21,7 @@ import {
   countLabel,
   isSignificant,
 } from "@/components/admin/question-detail/labels"
+import { ClassificationPills } from "@/components/shared/classification-pills"
 import {
   DataTable,
   type DataTableColumn,
@@ -35,6 +36,7 @@ import { LinkPendingIndicator } from "@/components/shared/link-pending-indicator
 import { PageIntro } from "@/components/shared/page-intro"
 import { SearchInput } from "@/components/shared/search-input"
 import { SearchableSelect } from "@/components/shared/searchable-select"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { PendingRegion } from "@/components/ui/pending-region"
 import { Progress } from "@/components/ui/progress"
@@ -57,6 +59,14 @@ import type {
 import { QUESTIONS_PAGE_SIZE } from "@/features/questions/page-size"
 import { NOT_USED_SINCE_MAX } from "@/features/questions/recent-exams"
 import { useUrlListState } from "@/hooks/use-url-list-state"
+import {
+  CARE_DIMENSIONS,
+  CARE_DIMENSION_INFO,
+  PHYSICIAN_ACTIVITIES,
+  PHYSICIAN_ACTIVITY_INFO,
+  isCareDimension,
+  isPhysicianActivity,
+} from "@/lib/cmc-classification"
 import { adminPhaseOf } from "@/lib/exam-phase"
 import { EXAM_STATUS_CONFIG } from "@/lib/exam-status"
 import { formatMediumDate } from "@/lib/format"
@@ -71,6 +81,7 @@ import {
   type QuestionListState,
   type QuestionTab,
   panelFilterCount,
+  questionClassifyHref,
   questionHref,
   questionNewHref,
   serializeQuestionList,
@@ -255,6 +266,16 @@ export const QuestionsClient = ({
       value: notUsedSinceLabel(state.notUsedSince),
       reset: { notUsedSince: null },
     },
+    state.careDimension && {
+      label: "Dimension",
+      value: CARE_DIMENSION_INFO[state.careDimension].short,
+      reset: { careDimension: "" as const },
+    },
+    state.physicianActivity && {
+      label: "Activité",
+      value: PHYSICIAN_ACTIVITY_INFO[state.physicianActivity].short,
+      reset: { physicianActivity: "" as const },
+    },
     state.exam && {
       label: "Examen",
       value: examTitle ?? "Examen supprimé",
@@ -272,17 +293,29 @@ export const QuestionsClient = ({
       required: true,
       className: "min-w-72 max-w-[34rem]",
       cell: (q) => (
-        <Link
-          href={questionHref(q.id, state)}
-          prefetch={false}
-          onClick={(e) => e.stopPropagation()}
-          data-testid="question-row-link"
-          className="focus-ring text-ink line-clamp-2 rounded-xs text-[0.8125rem] leading-snug whitespace-normal hover:underline hover:underline-offset-3"
-        >
-          <QuestionFlags q={q} />
-          {q.question}
-          <LinkPendingIndicator className="ml-1.5 inline-flex align-[-2px]" />
-        </Link>
+        <div className="flex flex-col gap-1.5">
+          <Link
+            href={questionHref(q.id, state)}
+            prefetch={false}
+            onClick={(e) => e.stopPropagation()}
+            data-testid="question-row-link"
+            className="focus-ring text-ink line-clamp-2 rounded-xs text-[0.8125rem] leading-snug whitespace-normal hover:underline hover:underline-offset-3"
+          >
+            <QuestionFlags q={q} />
+            {q.question}
+            <LinkPendingIndicator className="ml-1.5 inline-flex align-[-2px]" />
+          </Link>
+          <div
+            className="flex flex-wrap gap-1.5"
+            data-testid="question-classification"
+          >
+            <ClassificationPills
+              careDimension={q.careDimension}
+              physicianActivity={q.physicianActivity}
+              showMissing
+            />
+          </div>
+        </div>
       ),
     },
     {
@@ -380,6 +413,11 @@ export const QuestionsClient = ({
       label: "Sans références",
       count: list.counts.noReferences,
     },
+    {
+      value: "unclassified",
+      label: "Sans classement",
+      count: list.counts.unclassified,
+    },
   ]
 
   return (
@@ -392,6 +430,11 @@ export const QuestionsClient = ({
           <>
             <Button asChild variant="outline">
               <Link href={OBJECTIVES_HREF}>Objectifs du CMC</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={questionClassifyHref(state.domain)}>
+                Classer les questions
+              </Link>
             </Button>
             <ExportQuestionsButton
               selection={toQuestionFilters(state)}
@@ -415,6 +458,29 @@ export const QuestionsClient = ({
         testIdPrefix="tab"
         className="max-w-full self-start overflow-x-auto"
       />
+
+      {state.tab === "unclassified" && list.counts.unclassified > 0 && (
+        <Alert variant="warning" data-testid="unclassified-banner">
+          <AlertTitle>
+            {countLabel(list.counts.unclassified, "question")} à classer
+          </AlertTitle>
+          <AlertDescription className="text-ink-2 flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Le rendement d&apos;un examen par dimension des soins et par
+              activité du médecin s&apos;affiche quand toutes ses questions sont
+              classées.
+            </span>
+            <Button asChild size="sm">
+              <Link
+                href={questionClassifyHref(state.domain)}
+                data-testid="btn-classify-questions"
+              >
+                Classer les questions
+              </Link>
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
@@ -449,6 +515,8 @@ export const QuestionsClient = ({
               notUsedSince: null,
               exam: "",
               objective: "",
+              careDimension: "",
+              physicianActivity: "",
             })
           }
           resultLabel={`Afficher ${countLabel(list.total, "question")}`}
@@ -503,6 +571,52 @@ export const QuestionsClient = ({
               searchPlaceholder="Rechercher un objectif"
               disabled={!state.domain}
             />
+          </FilterGroup>
+          <FilterGroup label="Dimension des soins">
+            <Select
+              value={state.careDimension || "all"}
+              onValueChange={(v) =>
+                change({ careDimension: isCareDimension(v) ? v : "" })
+              }
+            >
+              <SelectTrigger
+                aria-label="Dimension des soins"
+                className="w-full"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes</SelectItem>
+                {CARE_DIMENSIONS.map((d) => (
+                  <SelectItem key={d} value={d}>
+                    {CARE_DIMENSION_INFO[d].label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterGroup>
+          <FilterGroup label="Activité du médecin">
+            <Select
+              value={state.physicianActivity || "all"}
+              onValueChange={(v) =>
+                change({ physicianActivity: isPhysicianActivity(v) ? v : "" })
+              }
+            >
+              <SelectTrigger
+                aria-label="Activité du médecin"
+                className="w-full"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes</SelectItem>
+                {PHYSICIAN_ACTIVITIES.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {PHYSICIAN_ACTIVITY_INFO[a].label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FilterGroup>
         </FilterPanelButton>
       </div>

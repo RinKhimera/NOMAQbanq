@@ -441,7 +441,10 @@ describe("SessionResults", () => {
         />,
       )
       expect(screen.getAllByTestId("domain-result")).toHaveLength(2)
-      expect(screen.getByText("Résultats de cet examen")).toBeInTheDocument()
+      expect(screen.getByText("Domaines médicaux")).toBeInTheDocument()
+      expect(screen.getAllByTestId("domain-result")[0]).toHaveTextContent(
+        /Cardiologie\s*50 % · 1 \/ 2/,
+      )
       unmount()
       render(
         <SessionResults
@@ -452,6 +455,122 @@ describe("SessionResults", () => {
         />,
       )
       expect(screen.queryByTestId("domain-result")).not.toBeInTheDocument()
+    })
+  })
+
+  describe("rendement par classement du CMC (examen)", () => {
+    const classified = (
+      id: string,
+      careDimension: QuizQuestion["careDimension"],
+      physicianActivity: QuizQuestion["physicianActivity"],
+    ): QuizQuestion => ({
+      ...makeQuestion(id),
+      careDimension,
+      physicianActivity,
+    })
+    const all = [
+      classified("q1", "acute", "assessment"),
+      classified("q2", "acute", "management"),
+      classified("q3", "chronic", "assessment"),
+    ]
+    const answers: AnswersMap = {
+      q1: { selected: "A", isCorrect: true },
+      q2: { selected: "B", isCorrect: false },
+      q3: { selected: "A", isCorrect: true },
+    }
+    const rows = () =>
+      screen.getAllByTestId("performance-row").map((r) => r.textContent)
+
+    it("affiche dimensions et activités dans l'ordre du CMC quand tout l'examen est classé", () => {
+      render(
+        <SessionResults
+          kind="exam"
+          score={66}
+          questions={all}
+          answers={answers}
+        />,
+      )
+      expect(screen.getByText("Dimensions des soins")).toBeInTheDocument()
+      expect(screen.getByText("Activités du médecin")).toBeInTheDocument()
+      expect(rows().map((t) => t?.replace(/\s/g, " "))).toEqual([
+        "Promotion de la santé et prévention de la maladieAucune question",
+        "Affections aiguës50 % · 1 / 2",
+        "Affections chroniques100 % · 1 / 1",
+        "Aspects psychosociauxAucune question",
+        "Évaluation et diagnostic100 % · 2 / 2",
+        "Prise en charge0 % · 0 / 1",
+        "CommunicationAucune question",
+        "Comportements professionnelsAucune question",
+      ])
+      expect(screen.getAllByText(/Seuil de réussite/).length).toBeGreaterThan(0)
+    })
+
+    it("résume chaque graphe pour un lecteur d'écran", () => {
+      render(
+        <SessionResults
+          kind="exam"
+          score={66}
+          questions={all}
+          answers={answers}
+        />,
+      )
+      expect(
+        screen
+          .getByRole("figure", { name: /dimension des soins/ })
+          .getAttribute("aria-label")
+          ?.replace(/\s/g, " "),
+      ).toBe(
+        "Rendement par dimension des soins : Promotion de la santé et prévention de la maladie, aucune question ; Affections aiguës, 50 %, 1 sur 2 ; Affections chroniques, 100 %, 1 sur 1 ; Aspects psychosociaux, aucune question. Seuil de réussite : 60 %.",
+      )
+    })
+
+    it("une valeur dont toutes les réponses sont à correction différée le dit, au lieu de « Aucune question »", () => {
+      render(
+        <SessionResults
+          kind="exam"
+          score={66}
+          questions={[
+            all[0],
+            {
+              ...classified("q9", "psychosocial", "professional"),
+              correctAnswer: undefined,
+              keyWithheld: true,
+            },
+          ]}
+          answers={{ ...answers, q9: { selected: "A" } }}
+        />,
+      )
+      expect(rows()[3]).toBe("Aspects psychosociauxCorrection différée")
+      expect(rows()[0]).toBe(
+        "Promotion de la santé et prévention de la maladieAucune question",
+      )
+    })
+
+    it("ne garde que les domaines dès qu'une question de l'examen est à classer", () => {
+      render(
+        <SessionResults
+          kind="exam"
+          score={66}
+          questions={[...all.slice(0, 2), makeQuestion("q3")]}
+          answers={answers}
+        />,
+      )
+      expect(screen.queryByText("Dimensions des soins")).not.toBeInTheDocument()
+      expect(screen.queryByTestId("performance-row")).not.toBeInTheDocument()
+      expect(screen.getAllByTestId("domain-result")).toHaveLength(1)
+    })
+
+    it("une série n'affiche aucun rendement", () => {
+      render(
+        <SessionResults
+          kind="training"
+          score={66}
+          questions={all}
+          answers={answers}
+        />,
+      )
+      expect(screen.queryByText("Rendement")).not.toBeInTheDocument()
+      expect(screen.queryByTestId("performance-row")).not.toBeInTheDocument()
     })
   })
 

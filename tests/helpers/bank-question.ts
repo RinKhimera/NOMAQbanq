@@ -11,6 +11,8 @@ export const bankQuestion = (
   question: `Énoncé ${id}`,
   domain: "Cardiologie",
   objectifCMC: "Douleur thoracique",
+  careDimension: null,
+  physicianActivity: null,
   options: ["A", "B", "C", "D"],
   createdAt: COMPOSER_NOW - 30 * DAY,
   updatedAt: COMPOSER_NOW - 30 * DAY,

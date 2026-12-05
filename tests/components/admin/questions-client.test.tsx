@@ -26,6 +26,8 @@ const list = (over: Partial<QuestionListPage> = {}): QuestionListPage => ({
       question: "Une femme de 42 ans consulte pour une fatigue.",
       domain: "Hémato-oncologie",
       objectifCMC: "Anémie",
+      careDimension: null,
+      physicianActivity: null,
       options: ["A", "B", "C", "D"],
       createdAt: NOW - 86_400_000,
       updatedAt: NOW - 86_400_000,
@@ -40,6 +42,8 @@ const list = (over: Partial<QuestionListPage> = {}): QuestionListPage => ({
       question: "Un homme de 58 ans s'effondre.",
       domain: "Anesthésie-Réanimation",
       objectifCMC: "Arrêt cardiorespiratoire",
+      careDimension: null,
+      physicianActivity: null,
       options: ["A", "B", "C", "D"],
       createdAt: NOW - 2 * 86_400_000,
       updatedAt: NOW - 86_400_000,
@@ -51,7 +55,7 @@ const list = (over: Partial<QuestionListPage> = {}): QuestionListPage => ({
     },
   ],
   total: 2,
-  counts: { all: 2880, toVerify: 271, noReferences: 39 },
+  counts: { all: 2880, toVerify: 271, noReferences: 39, unclassified: 1204 },
   ...over,
 })
 
@@ -117,6 +121,58 @@ describe("QuestionsClient", () => {
       "href",
       "/admin/questions/q1?q=fatigue",
     )
+  })
+
+  it("onglet « Sans classement » : compteur, bandeau et entrée vers l'écran de classement sur le domaine filtré", () => {
+    renderList({
+      ...DEFAULT_QUESTION_LIST,
+      tab: "unclassified",
+      domain: "Cardiologie",
+    })
+    expect(screen.getByTestId("tab-unclassified")).toHaveTextContent("1204")
+    expect(screen.getByTestId("unclassified-banner")).toHaveTextContent(
+      /1\s204 questions à classer/,
+    )
+    expect(screen.getByTestId("btn-classify-questions")).toHaveAttribute(
+      "href",
+      "/admin/questions/classer?domaine=Cardiologie",
+    )
+  })
+
+  it("le bandeau de classement ne paraît pas sur les autres onglets, l'entrée vers l'écran de classement reste", () => {
+    renderList()
+    expect(screen.queryByTestId("unclassified-banner")).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("link", { name: "Classer les questions" }),
+    ).toHaveAttribute("href", "/admin/questions/classer")
+  })
+
+  it("chaque ligne dit son classement, ou ce qui reste à classer", () => {
+    const base = list().items[0]
+    renderList(
+      DEFAULT_QUESTION_LIST,
+      list({
+        items: [
+          { ...base, id: "a" },
+          { ...base, id: "b", careDimension: "chronic" },
+          {
+            ...base,
+            id: "c",
+            careDimension: "health_promotion",
+            physicianActivity: "communication",
+          },
+        ],
+      }),
+    )
+    expect(
+      screen
+        .getAllByTestId("question-classification")
+        .map((n) => n.textContent),
+    ).toEqual([
+      "À classer",
+      "Affections chroniquesActivité à choisir",
+      "Promotion et préventionCommunication",
+    ])
   })
 
   it("tri : le premier clic sur Réussite trie les moins réussies d'abord", () => {

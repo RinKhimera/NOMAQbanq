@@ -12,6 +12,8 @@ const row: QuestionExportRow = {
   references: ["Réf 1"],
   objectifCMC: "Sang dans les urines, hématurie",
   domain: "Urologie, néphrologie",
+  careDimension: null,
+  physicianActivity: null,
   hasImages: false,
   imagesCount: 0,
   createdAt: 0,
@@ -33,6 +35,27 @@ describe("questionsCsvLines", () => {
       "Objectif CMC": "Sang dans les urines, hématurie",
       "Réussite (%)": "",
       Réponses: 9,
+    })
+  })
+})
+
+describe("questionsCsvLines : classement du CMC", () => {
+  it("deux colonnes en clair, vides pour une question à classer", () => {
+    const [classified, bare] = parse(
+      questionsCsvLines([
+        { ...row, careDimension: "acute", physicianActivity: "assessment" },
+        row,
+      ]),
+    )
+    expect(classified).toMatchObject({
+      "Dimension des soins": "Affections aiguës",
+      "Activité du médecin": "Évaluation et diagnostic",
+      "Réussite (%)": "",
+      Réponses: 9,
+    })
+    expect(bare).toMatchObject({
+      "Dimension des soins": "",
+      "Activité du médecin": "",
     })
   })
 })

@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { createId } from "@/lib/ids"
 import { user } from "./auth"
-import { questionImageKind } from "./enums"
+import { careDimension, physicianActivity, questionImageKind } from "./enums"
 
 /**
  * Référentiel des objectifs du CMC (`CONTEXT.md`). Deux objectifs valides ne
@@ -59,6 +59,11 @@ export const questions = pgTable(
       .notNull()
       .references(() => cmcObjectives.id, { onDelete: "restrict" }),
     domain: text("domain").notNull(),
+    // Classements du CMC (`lib/cmc-classification.ts`). `null` = question à
+    // classer : la banque se classe au fil de l'eau, les écritures du
+    // formulaire exigent déjà les deux valeurs.
+    careDimension: careDimension("care_dimension"),
+    physicianActivity: physicianActivity("physician_activity"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     // precision 3 (ms) : la pagination keyset encode le curseur via toISOString
     // (ms) ; le driver pg tronque aussi les lectures à la ms. Sans cette borne,

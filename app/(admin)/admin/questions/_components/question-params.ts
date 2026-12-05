@@ -4,6 +4,7 @@ import type {
 } from "@/features/questions/dal"
 import { QUESTIONS_PAGE_SIZE } from "@/features/questions/page-size"
 import { notUsedSinceParam } from "@/features/questions/recent-exams"
+import type { CareDimension, PhysicianActivity } from "@/lib/cmc-classification"
 import { keyForParam, positiveIntParam } from "@/lib/url-param"
 
 // Module pur : l'état de la liste des questions vit dans l'URL, lu par la
@@ -11,7 +12,7 @@ import { keyForParam, positiveIntParam } from "@/lib/url-param"
 // le formulaire le portent aussi, pour rendre la liste telle qu'on l'a
 // quittée.
 
-export type QuestionTab = "all" | "toVerify" | "noReferences"
+export type QuestionTab = "all" | "toVerify" | "noReferences" | "unclassified"
 export type ImageFilter = "all" | "with" | "without"
 
 export type QuestionListState = {
@@ -20,6 +21,9 @@ export type QuestionListState = {
   domain: string
   objective: string
   images: ImageFilter
+  /** `""` : toutes. */
+  careDimension: CareDimension | ""
+  physicianActivity: PhysicianActivity | ""
   /** Pas utilisée depuis N examens ; `null` = toutes. */
   notUsedSince: number | null
   exam: string
@@ -34,6 +38,8 @@ export const DEFAULT_QUESTION_LIST: QuestionListState = {
   domain: "",
   objective: "",
   images: "all",
+  careDimension: "",
+  physicianActivity: "",
   notUsedSince: null,
   exam: "",
   sort: "createdAt",
@@ -45,6 +51,19 @@ const TAB_PARAM: Record<QuestionTab, string | null> = {
   all: null,
   toVerify: "cle-a-verifier",
   noReferences: "sans-references",
+  unclassified: "sans-classement",
+}
+const DIMENSION_PARAM: Record<CareDimension, string> = {
+  health_promotion: "promotion",
+  acute: "aigues",
+  chronic: "chroniques",
+  psychosocial: "psychosociaux",
+}
+const ACTIVITY_PARAM: Record<PhysicianActivity, string> = {
+  assessment: "evaluation",
+  management: "prise-en-charge",
+  communication: "communication",
+  professional: "professionnels",
 }
 const IMAGES_PARAM: Record<ImageFilter, string | null> = {
   all: null,
@@ -79,6 +98,9 @@ export const parseQuestionList = (
     // Le filtre propose les objectifs du domaine : pas d'objectif sans lui.
     objective: domain ? (params.get("objectif")?.trim() ?? "") : "",
     images: keyForParam(IMAGES_PARAM, params.get("images")) ?? "all",
+    careDimension: keyForParam(DIMENSION_PARAM, params.get("dimension")) ?? "",
+    physicianActivity:
+      keyForParam(ACTIVITY_PARAM, params.get("activite")) ?? "",
     notUsedSince: notUsedSinceParam(params.get("depuis")),
     exam: params.get("examen")?.trim() ?? "",
     sort,
@@ -98,6 +120,9 @@ export const serializeQuestionList = (
   if (s.domain && s.objective) p.set("objectif", s.objective)
   const images = IMAGES_PARAM[s.images]
   if (images) p.set("images", images)
+  if (s.careDimension) p.set("dimension", DIMENSION_PARAM[s.careDimension])
+  if (s.physicianActivity)
+    p.set("activite", ACTIVITY_PARAM[s.physicianActivity])
   if (s.notUsedSince !== null) p.set("depuis", String(s.notUsedSince))
   if (s.exam) p.set("examen", s.exam)
   if (s.sort !== "createdAt" || s.order !== "desc") {
@@ -134,7 +159,9 @@ export const panelFilterCount = (s: QuestionListState) =>
   Number(s.images !== "all") +
   Number(s.notUsedSince !== null) +
   Number(s.exam !== "") +
-  Number(s.objective !== "")
+  Number(s.objective !== "") +
+  Number(s.careDimension !== "") +
+  Number(s.physicianActivity !== "")
 
 /** Les filtres lus par la DAL. */
 export const toQuestionFilters = (
@@ -148,6 +175,9 @@ export const toQuestionFilters = (
   notUsedInLast: s.notUsedSince ?? undefined,
   toVerify: s.tab === "toVerify" || undefined,
   noReferences: s.tab === "noReferences" || undefined,
+  unclassified: s.tab === "unclassified" || undefined,
+  careDimension: s.careDimension || undefined,
+  physicianActivity: s.physicianActivity || undefined,
   sortBy: s.sort,
   sortOrder: s.order,
   page: s.page,
@@ -169,6 +199,22 @@ export const questionNewHref = (s: QuestionListState) =>
 
 export const questionEditHref = (id: string, s: QuestionListState) =>
   withQuery(`/admin/questions/${id}/modifier`, serializeQuestionList(s))
+
+/**
+ * L'écran de classement, sur le domaine filtré dans la liste. `skipped` : le
+ * nombre de questions passées sans être classées, que la file saute.
+ */
+export const questionClassifyHref = (domain: string, skipped = 0) => {
+  const params = new URLSearchParams(domain ? { domaine: domain } : {})
+  if (skipped > 0) params.set("passees", String(skipped))
+  return withQuery("/admin/questions/classer", params)
+}
+
+/** Nombre de questions passées, lu de l'URL de l'écran de classement. */
+export const parseSkipped = (params: URLSearchParams) => {
+  const skipped = Number(params.get("passees"))
+  return Number.isInteger(skipped) && skipped > 0 ? skipped : 0
+}
 
 /** Page de la liste qui contient la ligne `position` (1-based). */
 export const pageOfPosition = (position: number) =>

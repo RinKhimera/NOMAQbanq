@@ -121,6 +121,12 @@ describe("ExamCopyClient", () => {
     expect(screen.getByTestId("copy-unanswered")).toHaveTextContent("1")
   })
 
+  it("porte le rendement de la copie, par domaine", () => {
+    renderCopy()
+    expect(screen.getByText("Rendement à cet examen")).toBeInTheDocument()
+    expect(screen.getAllByTestId("domain-result").length).toBeGreaterThan(0)
+  })
+
   it("signale une soumission automatique", () => {
     renderCopy("auto_submitted")
 

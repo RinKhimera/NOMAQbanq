@@ -304,6 +304,31 @@ describe("QuestionCard", () => {
   })
 
   describe("Variant: review", () => {
+    it("affiche la dimension des soins et l'activité du médecin d'une question classée, rien de plus pour une question à classer", () => {
+      const { unmount } = render(
+        <QuestionCard
+          variant="review"
+          question={{
+            ...mockQuestion,
+            careDimension: "health_promotion",
+            physicianActivity: "management",
+          }}
+          userAnswer="Paris"
+        />,
+      )
+      expect(screen.getByText("Promotion et prévention")).toBeInTheDocument()
+      expect(screen.getByText("Prise en charge")).toBeInTheDocument()
+      unmount()
+      render(
+        <QuestionCard
+          variant="review"
+          question={mockQuestion}
+          userAnswer="Paris"
+        />,
+      )
+      expect(screen.queryByText(/classer|à choisir/i)).not.toBeInTheDocument()
+    })
+
     it("clé retenue : statut « Correction différée », notice à la place de l'explication, réponse ni juste ni fausse", () => {
       render(
         <QuestionCard

@@ -32,6 +32,8 @@ describe("domaine d'une question côté serveur", () => {
     correctAnswer: "A",
     explanation: "Parce que.",
     objectiveId: "obj-1",
+    careDimension: "acute" as const,
+    physicianActivity: "management" as const,
   }
 
   it("accepte un domaine de la liste", () => {

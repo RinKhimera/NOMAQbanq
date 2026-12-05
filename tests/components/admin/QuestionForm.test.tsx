@@ -101,6 +101,8 @@ const filled = (
 ): QuestionFormValues => ({
   domain: "Cardiologie",
   objective: "Douleur thoracique",
+  careDimension: "acute",
+  physicianActivity: "management",
   question: "Quelle est la prochaine étape ?",
   options: ["A", "B", "C", "D"],
   sources: [0, 1, 2, 3],
@@ -273,6 +275,50 @@ describe("QuestionForm — création", () => {
       />,
     )
   }
+
+  it("refuse d'enregistrer sans classement, puis envoie la dimension et l'activité choisies", async () => {
+    const user = userEvent.setup()
+    createQuestion.mockResolvedValue({ success: true, id: "reserved-1" })
+    setQuestionImages.mockResolvedValue({ success: true })
+    render(
+      <QuestionForm
+        mode="create"
+        initialQuestionId="reserved-1"
+        initial={filled({
+          sources: [null, null, null, null],
+          careDimension: "",
+          physicianActivity: "",
+        })}
+        objectives={NO_OBJECTIVES}
+        list={DEFAULT_QUESTION_LIST}
+        edit={null}
+      />,
+    )
+    await user.click(screen.getByTestId("btn-save-question"))
+    expect(createQuestion).not.toHaveBeenCalled()
+    expect(
+      screen.getByText("Choisissez la dimension des soins."),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Choisissez l'activité du médecin."),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByTestId("care-dimension-chronic"))
+    await user.click(screen.getByTestId("physician-activity-communication"))
+    expect(screen.getByTestId("care-dimension-chronic")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    await user.click(screen.getByTestId("btn-save-question"))
+    await waitFor(() =>
+      expect(createQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          careDimension: "chronic",
+          physicianActivity: "communication",
+        }),
+      ),
+    )
+  })
 
   it("crée sous l'identifiant réservé, sans réécrire d'images absentes, puis ouvre le détail", async () => {
     const user = userEvent.setup()

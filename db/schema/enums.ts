@@ -1,4 +1,5 @@
 import { pgEnum } from "drizzle-orm/pg-core"
+import { CARE_DIMENSIONS, PHYSICIAN_ACTIVITIES } from "@/lib/cmc-classification"
 
 export const productCode = pgEnum("product_code", [
   "exam_access",
@@ -42,3 +43,8 @@ export const questionImageKind = pgEnum("question_image_kind", [
   "statement",
   "explanation",
 ])
+export const careDimension = pgEnum("care_dimension", CARE_DIMENSIONS)
+export const physicianActivity = pgEnum(
+  "physician_activity",
+  PHYSICIAN_ACTIVITIES,
+)

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { isMedicalDomain } from "@/constants"
+import { CARE_DIMENSIONS, PHYSICIAN_ACTIVITIES } from "@/lib/cmc-classification"
 import { KEY_CONFIRMATION_NOTE_MAX } from "./key-review"
 import {
   EXPLANATION_MAX_LENGTH,
@@ -55,6 +56,14 @@ const referenceField = z
       ),
   )
 
+const classificationFields = {
+  careDimension: z.enum(CARE_DIMENSIONS, "La dimension des soins est requise"),
+  physicianActivity: z.enum(
+    PHYSICIAN_ACTIVITIES,
+    "L'activité du médecin est requise",
+  ),
+}
+
 // Champs communs création/édition. Une question = 4 ou 5 choix, la clé de
 // réponse devant figurer parmi eux (refine sur l'objet complet).
 const questionFields = {
@@ -76,6 +85,7 @@ const questionFields = {
     .trim()
     .min(1, "Le domaine est requis")
     .refine((domain): boolean => isMedicalDomain(domain), "Domaine inconnu"),
+  ...classificationFields,
 }
 
 const correctAnswerInOptions = (d: {
@@ -146,6 +156,13 @@ export const updateQuestionSchema = z
   .superRefine(refineDistinctOptions)
 
 export type UpdateQuestionInput = z.input<typeof updateQuestionSchema>
+
+export const classifyQuestionSchema = z.object({
+  id: z.string().min(1),
+  ...classificationFields,
+})
+
+export type ClassifyQuestionInput = z.input<typeof classifyQuestionSchema>
 
 export const confirmQuestionKeySchema = z.object({
   id: z.string().min(1),
