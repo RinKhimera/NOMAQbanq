@@ -35,6 +35,8 @@ const file: QuestionFile = {
     objectiveId: "obj-toux",
     objectiveNeedsFix: false,
     domain: "Pneumologie",
+    careDimension: null,
+    physicianActivity: null,
     createdAt: NOW,
     updatedAt: NOW,
     explanation: "Parce que.",

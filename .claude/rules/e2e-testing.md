@@ -122,7 +122,8 @@ de la progression),
 `copy-filter-{all|wrong|flagged}`, `copy-row-{n}`,
 `btn-delete-participation`/`-confirm` (copie), `btn-suspend-exam`/`-confirm`,
 `btn-lift-suspension`, `btn-hide-exam`, `btn-show-exam`, `btn-suspend-instead`
-(fiche), `exam-hidden-switch` (formulaire), `tab-{all|toVerify|noReferences}`, `question-row-link`,
+(fiche), `exam-hidden-switch` (formulaire), `tab-{all|toVerify|noReferences|unclassified}`, `question-row-link`,
+`question-classification`, `unclassified-banner`, `btn-classify-questions`,
 `sort-{createdAt|updatedAt|successRate|answerCount}`, `btn-filter-panel`
 (liste des questions), `question-position`, `btn-edit-question`,
 `btn-delete-question`/`-confirm`, `btn-confirm-key`/`-submit`, `key-to-verify-alert`
@@ -131,8 +132,12 @@ de la progression),
 `images-error`,
 `key-corrected`, `explanation-input`, `reference-input-{i}`,
 `btn-split-reference-{i}`, `format-undo-banner`/`btn-format-undo`,
-`explanation-format-warnings`, `reference-format-warnings-{i}` (formulaire de
-question admin),
+`explanation-format-warnings`, `reference-format-warnings-{i}`,
+`care-dimension-{health_promotion|acute|chronic|psychosocial}`,
+`physician-activity-{assessment|management|communication|professional}`
+(`aria-pressed` ; formulaire de question admin et écran de classement),
+`classify-progress`, `btn-classify-save`, `btn-classify-skip` (écran de
+classement), `performance-row`, `domain-result` (rendement d'un examen),
 `{testId}-edit`/`-input`/`-save` (InlineEditField profil), `btn-pause` (bouton
 pause repos du header d'examen), `pause-overlay`/`pause-timer`/`btn-resume-exam`.
 États : `data-selected="true"`, `data-flagged="true"`, et `data-state` sur

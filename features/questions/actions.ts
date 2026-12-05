@@ -46,11 +46,13 @@ import { keyReview } from "./key-review"
 import { diagnoseCorrection } from "./normalization"
 import { signQuizToken, verifyQuizToken } from "./quiz-token"
 import {
+  type ClassifyQuestionInput,
   type ConfirmQuestionKeyInput,
   type CreateQuestionInput,
   QUESTION_ID_PATTERN,
   type SetQuestionImagesInput,
   type UpdateQuestionInput,
+  classifyQuestionSchema,
   confirmQuestionKeySchema,
   createQuestionSchema,
   loadRandomQuizQuestionsSchema,
@@ -278,6 +280,8 @@ export const createQuestion = async (
         options: d.options,
         objectiveId: d.objectiveId,
         domain: d.domain,
+        careDimension: d.careDimension,
+        physicianActivity: d.physicianActivity,
       })
       await tx.insert(questionExplanations).values({
         questionId: id,
@@ -397,6 +401,8 @@ export const updateQuestion = async (
           options: d.options,
           objectiveId: d.objectiveId,
           domain: d.domain,
+          careDimension: d.careDimension,
+          physicianActivity: d.physicianActivity,
           ...(clearsConfirmation && {
             keyConfirmedAt: null,
             keyConfirmedBy: null,
@@ -435,6 +441,39 @@ export const updateQuestion = async (
       return fail("Question introuvable")
     }
     captureServerError("[updateQuestion]", error)
+    return fail("Erreur serveur. Réessayez.")
+  }
+}
+
+/**
+ * [Admin] Classe une question : dimension des soins et activité du médecin.
+ * Le classement n'est ni l'énoncé, ni les choix, ni la clé : une question
+ * figée se classe, et la clé confirmée reste. Sans verrou : deux admins sur la
+ * même question, la dernière écriture gagne.
+ */
+export const classifyQuestion = async (
+  input: ClassifyQuestionInput,
+): Promise<{ success: true } | { success: false; error: string }> => {
+  await requireRole(["admin"])
+
+  const parsed = classifyQuestionSchema.safeParse(input)
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Données invalides")
+  }
+  const { id, careDimension, physicianActivity } = parsed.data
+
+  try {
+    const updated = await db
+      .update(questions)
+      .set({ careDimension, physicianActivity })
+      .where(and(eq(questions.id, id), isNull(questions.deletedAt)))
+      .returning({ id: questions.id })
+    if (updated.length === 0) return fail("Question introuvable")
+    revalidatePath("/admin/questions")
+    revalidatePath(`/admin/questions/${id}`)
+    return { success: true }
+  } catch (error) {
+    captureServerError("[classifyQuestion]", error)
     return fail("Erreur serveur. Réessayez.")
   }
 }

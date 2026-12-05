@@ -29,22 +29,20 @@ import { ScoreRing } from "@/components/shared/score-ring"
 import { StatusPill } from "@/components/shared/status-pill"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import type { QuestionExplanationView } from "@/features/exams/dal"
 import {
   type AnswerOutcome,
-  PASS_THRESHOLD,
   type ScoreTone,
   classify,
   formatPercentile,
-  formatScore,
   isPassing,
   scoreTone,
   summarize,
 } from "@/lib/score"
-import { TONE_COLOR, TONE_TEXT, type Tone } from "@/lib/tone"
+import { TONE_TEXT, type Tone } from "@/lib/tone"
 import { cn } from "@/lib/utils"
+import { PerformanceSection } from "./performance-section"
 
 export interface SessionResultsParticipant {
   name: string
@@ -137,43 +135,6 @@ const headline = (
   if (kind === "exam") return isPassing(score) ? "Réussi." : "Non réussi."
   const verdict = isPassing(score) ? "Bien joué !" : "Continuez à pratiquer."
   return `${verdict} ${correct} ${plural(correct, "bonne")} ${plural(correct, "réponse")} sur ${gradable}.`
-}
-
-type DomainResult = {
-  domain: string
-  percent: number
-  correct: number
-  total: number
-}
-
-/**
- * Score par domaine, au plancher, sur les questions corrigeables (une clé
- * retenue n'entre pas ; une question sans réponse compte fausse, comme dans le
- * score de clôture). Un domaine sans question corrigeable n'apparaît pas.
- */
-export const resultsByDomain = (
-  questions: readonly Pick<QuizQuestion, "_id" | "domain" | "keyWithheld">[],
-  answers: AnswersMap,
-): DomainResult[] => {
-  const acc = new Map<string, { correct: number; total: number }>()
-  for (const q of questions) {
-    const outcome = classify(q, answers[q._id])
-    if (outcome === "withheld") continue
-    const entry = acc.get(q.domain) ?? { correct: 0, total: 0 }
-    entry.total++
-    if (outcome === "correct") entry.correct++
-    acc.set(q.domain, entry)
-  }
-  return [...acc]
-    .map(([domain, { correct, total }]) => ({
-      domain,
-      correct,
-      total,
-      percent: Math.floor((correct / total) * 100),
-    }))
-    .toSorted(
-      (a, b) => b.percent - a.percent || a.domain.localeCompare(b.domain, "fr"),
-    )
 }
 
 type StatRowProps = {
@@ -323,10 +284,6 @@ export function SessionResults({
   const cells = useMemo(
     () => correctionCells(questions, answers),
     [questions, answers],
-  )
-  const domains = useMemo(
-    () => (kind === "exam" ? resultsByDomain(questions, answers) : []),
-    [kind, questions, answers],
   )
 
   const resultIndexMap = useMemo(
@@ -544,36 +501,8 @@ export function SessionResults({
         </section>
       )}
 
-      {showSummary && domains.length > 0 && (
-        <section className="bg-surface border-line shadow-1 flex flex-col gap-4 rounded-lg border p-5 md:p-6">
-          <div className="flex flex-col gap-1">
-            <p className="type-label">Par domaine</p>
-            <h2 className="type-h4 text-ink">Résultats de cet examen</h2>
-            <p className="text-ink-3 text-sm">
-              Seuil de réussite : {formatScore(PASS_THRESHOLD)}.
-            </p>
-          </div>
-          <ul className="flex flex-col gap-3.5">
-            {domains.map((d) => (
-              <li
-                key={d.domain}
-                data-testid="domain-result"
-                className="grid grid-cols-[minmax(0,170px)_minmax(0,1fr)_3rem] items-center gap-4 max-md:grid-cols-[minmax(0,1fr)_2.75rem] max-md:gap-x-2.5 max-md:gap-y-1.5"
-              >
-                <span className="text-ink truncate text-sm">{d.domain}</span>
-                <Progress
-                  value={d.percent}
-                  indicatorColor={TONE_COLOR[scoreTone(d.percent)]}
-                  className="h-1.5 max-md:col-span-full max-md:row-start-2"
-                  aria-label={`${d.domain} : ${d.correct} sur ${d.total}`}
-                />
-                <span className="text-ink-2 text-right font-mono text-sm tabular-nums">
-                  {formatScore(d.percent)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {showSummary && kind === "exam" && (
+        <PerformanceSection questions={questions} answers={answers} />
       )}
 
       <section className="bg-surface border-line shadow-1 flex flex-col gap-4 rounded-lg border p-5 md:p-6">
@@ -690,3 +619,5 @@ export function SessionResults({
     </div>
   )
 }
+
+export { resultsByDomain } from "./performance-section"

@@ -1,4 +1,5 @@
 import type { Revealed } from "@/features/questions/answer-key-lock"
+import type { Classification } from "@/lib/cmc-classification"
 
 export type QuizImage = { url: string; storagePath: string; order: number }
 
@@ -17,9 +18,10 @@ export type QuizStatement = {
  * révélation l'autorise. La partie révélée EST le type de retour du verrou de
  * clé de réponse : elle ne peut pas diverger de ce qu'il blanchit. `keyWithheld`
  * y signale une clé retenue par un examen ouvert : la réponse n'est ni juste
- * ni fausse tant qu'il n'est pas clos.
+ * ni fausse tant qu'il n'est pas clos. Le classement du CMC n'accompagne
+ * qu'une correction, jamais un énoncé de passation.
  */
-export type QuizQuestion = QuizStatement & Revealed<QuizImage>
+export type QuizQuestion = QuizStatement & Revealed<QuizImage> & Classification
 
 export type AnswerState = { selected: string; isCorrect?: boolean }
 export type AnswersMap = Record<string, AnswerState>

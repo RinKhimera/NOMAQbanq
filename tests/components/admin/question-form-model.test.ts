@@ -8,7 +8,12 @@ import {
 } from "@/app/(admin)/admin/questions/_components/question-form-model"
 
 const filled = () => ({
-  ...blankQuestionForm({ domain: "Cardiologie", objective: "Toux" }),
+  ...blankQuestionForm({
+    domain: "Cardiologie",
+    objective: "Toux",
+    careDimension: "acute",
+    physicianActivity: "management",
+  }),
   question: "Énoncé",
   options: ["A", "B", "C", "D"],
   keyIndex: 1,
@@ -51,6 +56,7 @@ describe("vérifications du formulaire de question", () => {
     )
     expect(checks.map((c) => [c.id, c.state])).toEqual([
       ["classement", "ok"],
+      ["classement-cmc", "ok"],
       ["verrou", "locked"],
       ["explication", "ok"],
     ])
@@ -105,5 +111,52 @@ describe("objectiveSelectOptions", () => {
       { value: "b", label: "Fièvre" },
       { value: "c", label: "Toux" },
     ])
+  })
+})
+
+describe("classement du CMC dans le formulaire", () => {
+  it("un formulaire vierge n'a ni dimension ni activité, et la vérification le dit", () => {
+    const checks = questionFormChecks(
+      { ...filled(), careDimension: "", physicianActivity: "" },
+      { frozen: false, showErrors: true },
+    )
+    expect(states(checks)["classement-cmc"]).toBe("error")
+    expect(blankQuestionForm()).toMatchObject({
+      careDimension: "",
+      physicianActivity: "",
+    })
+  })
+
+  it("une seule des deux valeurs ne suffit pas", () => {
+    const checks = questionFormChecks(
+      { ...filled(), physicianActivity: "" },
+      { frozen: false, showErrors: false },
+    )
+    expect(states(checks)["classement-cmc"]).toBe("todo")
+  })
+
+  it("une question figée garde la vérification du classement", () => {
+    const checks = questionFormChecks(
+      { ...filled(), careDimension: "" },
+      { frozen: true, showErrors: true },
+    )
+    expect(states(checks)["classement-cmc"]).toBe("error")
+  })
+
+  it("« Enregistrer et nouvelle » garde le classement, comme le domaine et l'objectif", () => {
+    expect(blankQuestionForm(filled())).toMatchObject({
+      domain: "Cardiologie",
+      objective: "Toux",
+      careDimension: "acute",
+      physicianActivity: "management",
+      question: "",
+    })
+  })
+
+  it("la charge porte la dimension et l'activité", () => {
+    expect(toQuestionPayload(filled())).toMatchObject({
+      careDimension: "acute",
+      physicianActivity: "management",
+    })
   })
 })

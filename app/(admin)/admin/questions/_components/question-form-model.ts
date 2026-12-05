@@ -5,6 +5,7 @@ import {
   EXPLANATION_MAX_LENGTH,
   REFERENCE_MAX_LENGTH,
 } from "@/features/questions/normalization"
+import type { CareDimension, PhysicianActivity } from "@/lib/cmc-classification"
 
 // Module pur : l'état du formulaire de question, ses vérifications et la
 // charge envoyée au serveur.
@@ -19,6 +20,9 @@ export type QuestionFormValues = {
   domain: string
   /** Identifiant d'un objectif du référentiel. */
   objective: string
+  /** `""` : pas encore choisie. */
+  careDimension: CareDimension | ""
+  physicianActivity: PhysicianActivity | ""
   question: string
   options: string[]
   /**
@@ -34,10 +38,17 @@ export type QuestionFormValues = {
 }
 
 export const blankQuestionForm = (
-  keep?: Pick<QuestionFormValues, "domain" | "objective">,
+  keep?: Partial<
+    Pick<
+      QuestionFormValues,
+      "domain" | "objective" | "careDimension" | "physicianActivity"
+    >
+  >,
 ): QuestionFormValues => ({
   domain: keep?.domain ?? "",
   objective: keep?.objective ?? "",
+  careDimension: keep?.careDimension ?? "",
+  physicianActivity: keep?.physicianActivity ?? "",
   question: "",
   options: ["", "", "", ""],
   sources: [null, null, null, null],
@@ -86,6 +97,12 @@ export const questionFormChecks = (
       "classement",
       !!v.domain && !!v.objective.trim(),
       "Domaine et objectif du CMC",
+    ],
+    [
+      "classement-cmc",
+      "classement",
+      !!v.careDimension && !!v.physicianActivity,
+      "Dimension des soins et activité du médecin",
     ],
     ...(frozen
       ? []
@@ -138,7 +155,7 @@ export const questionFormChecks = (
     state: ok ? "ok" : showErrors ? "error" : "todo",
   }))
   if (frozen)
-    checks.splice(1, 0, {
+    checks.splice(2, 0, {
       id: "verrou",
       step: "enonce",
       label: "Énoncé, choix et clé figés (examen en cours)",
@@ -159,6 +176,9 @@ export const toQuestionPayload = (v: QuestionFormValues) => ({
   references: v.references.filter((r) => r.trim() !== ""),
   objectiveId: v.objective,
   domain: v.domain,
+  // Une valeur vide part telle quelle : le serveur la refuse avec son message.
+  careDimension: v.careDimension as CareDimension,
+  physicianActivity: v.physicianActivity as PhysicianActivity,
 })
 
 /** Instantané comparable : le formulaire est-il modifié depuis le chargement ? */

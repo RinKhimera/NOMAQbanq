@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { formatCount } from "@/components/admin/question-detail/labels"
+import { PerformanceSection } from "@/components/quiz/results/performance-section"
 import type { QuizQuestion } from "@/components/quiz/runner/types"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 import { ScoreRing } from "@/components/shared/score-ring"
@@ -50,9 +51,13 @@ export function ExamCopyClient({
     () => copyRows(questions, participant.answers),
     [questions, participant.answers],
   )
+  const answersMap = useMemo(
+    () => toAnswersMap(participant.answers),
+    [participant.answers],
+  )
   const counts = useMemo(
-    () => summarize(questions, toAnswersMap(participant.answers)),
-    [questions, participant.answers],
+    () => summarize(questions, answersMap),
+    [questions, answersMap],
   )
 
   const remove = async () => {
@@ -150,6 +155,8 @@ export function ExamCopyClient({
           ))}
         </div>
       </div>
+
+      <PerformanceSection questions={questions} answers={answersMap} />
 
       <DetailCard
         eyebrow="Réponses"

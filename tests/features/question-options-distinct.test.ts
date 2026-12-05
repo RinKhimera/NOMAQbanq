@@ -11,6 +11,8 @@ const question = {
   explanation: "Parce que.",
   objectiveId: "obj-1",
   domain: "Cardiologie",
+  careDimension: "acute" as const,
+  physicianActivity: "management" as const,
 }
 
 const issuesOf = (result: {

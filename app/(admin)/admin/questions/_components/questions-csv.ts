@@ -1,4 +1,8 @@
 import type { QuestionExportRow } from "@/features/questions/dal"
+import {
+  CARE_DIMENSION_INFO,
+  PHYSICIAN_ACTIVITY_INFO,
+} from "@/lib/cmc-classification"
 import { csvQuote } from "@/lib/export"
 
 const HEADERS = [
@@ -13,6 +17,8 @@ const HEADERS = [
   "Explication",
   "Domaine",
   "Objectif CMC",
+  "Dimension des soins",
+  "Activité du médecin",
   "Références",
   "Avec images",
   "Nombre d'images",
@@ -37,6 +43,12 @@ export const questionsCsvLines = (questions: QuestionExportRow[]): string[] => [
       csvQuote(q.explanation),
       csvQuote(q.domain),
       csvQuote(q.objectifCMC),
+      q.careDimension
+        ? csvQuote(CARE_DIMENSION_INFO[q.careDimension].label)
+        : "",
+      q.physicianActivity
+        ? csvQuote(PHYSICIAN_ACTIVITY_INFO[q.physicianActivity].label)
+        : "",
       csvQuote(q.references.join("; ")),
       q.hasImages ? "Oui" : "Non",
       q.imagesCount,

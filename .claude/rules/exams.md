@@ -253,6 +253,22 @@ colonne)` dans le WHERE des canaux de
   formulaire annonce le gel d'un examen à venir (`freezeOf`,
   `question-page-data.ts`). Différent du verrou de clé, qui couvre aussi
   l'examen à venir.
+- **Classement du CMC** (`lib/cmc-classification.ts`, vocabulaire dans
+  `CONTEXT.md`) : les listes, libellés et définitions de la dimension des
+  soins et de l'activité du médecin vivent dans ce module pur, que les enums
+  Postgres reprennent. Les colonnes sont nullables (question à classer) ;
+  `createQuestion` et `updateQuestion` exigent les deux valeurs,
+  `classifyQuestion` n'écrit qu'elles : sans verrou (la dernière écriture
+  gagne), permise sur une question figée, sans effet sur la clé confirmée.
+  « À classer » a une forme SQL, `unclassifiedSql` (onglet, compteur, export,
+  file `getClassificationQueue`), et une forme TS, `isClassified`. Le
+  classement n'atteint les composants qu'en correction : `toQuizQuestion` ne
+  le porte pas à `level: null` ; le select de passation d'un examen ne le lit
+  pas, celui d'une série le lit et le pont l'écarte (filet :
+  `passation-anti-cheat.test.ts`). Le rendement d'un examen est
+  `examPerformance` : `null` dès qu'une question de l'examen est à classer,
+  réponses à correction différée hors numérateur et dénominateur, pourcentage
+  au plancher, `percent: null` sans question corrigeable.
 - **Référentiel des objectifs du CMC** (`features/objectives/`, vocabulaire
   dans `CONTEXT.md`) : toute question porte `objective_id`, jamais un libellé
   libre. Les règles d'un libellé et la clé normalisée vivent dans `label.ts`

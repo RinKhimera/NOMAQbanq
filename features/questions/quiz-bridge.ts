@@ -4,6 +4,7 @@ import type { QuizImage, QuizQuestion } from "@/components/quiz/runner/types"
 import { db } from "@/db"
 import { questionImages } from "@/db/schema"
 import { cdnUrl } from "@/lib/cdn"
+import type { Classification } from "@/lib/cmc-classification"
 import type { AnswerKeyLock, RevealLevel } from "./answer-key-lock"
 
 /**
@@ -21,7 +22,11 @@ export type StatementRow = {
   objectifCMC: string
 }
 
-export type CorrectionRow = {
+/**
+ * La correction porte aussi le classement du CMC, quand la ligne le fournit :
+ * il ne dit rien de la clé, mais ne paraît jamais pendant une passation.
+ */
+export type CorrectionRow = Classification & {
   correctAnswer: string
   explanation?: string | null
   references?: string[] | null
@@ -62,6 +67,12 @@ export function toQuizQuestion(
   if (level === null || row.correctAnswer === undefined) return statement
   return {
     ...statement,
+    ...(row.careDimension !== undefined && {
+      careDimension: row.careDimension,
+    }),
+    ...(row.physicianActivity !== undefined && {
+      physicianActivity: row.physicianActivity,
+    }),
     ...lock.reveal(
       row.questionId,
       { ...row, correctAnswer: row.correctAnswer },

@@ -40,11 +40,22 @@ paths:
 ## Questions : liste et page de détail
 
 - **Liste** `/admin/questions` : onglets à compteur (Toutes, Clé à vérifier,
-  Sans références, un seul passage SQL : `getQuestionTabCounts`), recherche,
-  domaine, `FilterPanelButton` (images, dernière utilisation, examen précis,
-  objectif dépendant du domaine), 20 lignes par offset. Tout l'état vit dans
-  l'URL (`question-params.ts` :
-  `?q=&onglet=&domaine=&objectif=&images=&depuis=&examen=&tri=&ordre=&page=`).
+  Sans références, Sans classement, un seul passage SQL :
+  `getQuestionTabCounts`), recherche, domaine, `FilterPanelButton` (images,
+  dernière utilisation, examen précis, objectif dépendant du domaine,
+  dimension des soins, activité du médecin), 20 lignes par offset. Tout l'état
+  vit dans l'URL (`question-params.ts` :
+  `?q=&onglet=&domaine=&objectif=&images=&dimension=&activite=&depuis=&examen=&tri=&ordre=&page=`).
+  Chaque ligne porte son classement (`ClassificationPills`, `showMissing`).
+- **Classer les questions** `/admin/questions/classer` (bouton du bandeau de
+  l'onglet « Sans classement », sur le domaine filtré) : la file
+  `getClassificationQueue`, par lots de 25, regroupée par objectif. Une
+  question classée quitte la file ; « Passer » la laisse et l'écran saute les
+  questions passées (`?domaine=&passees=`). L'écran avance sur son état local
+  (classées et passées de ce lot) et ne recharge la file qu'au lot épuisé.
+  Raccourcis : 1 à 4 pour la dimension puis l'activité, Retour arrière,
+  Entrée, S ; ignorés dans un champ. Le formulaire de question porte les deux
+  mêmes choix (`ClassificationPicker`), obligatoires.
 - **Détail** `/admin/questions/[id]` : page seule, fil d'Ariane. Elle porte
   les paramètres de la liste d'où l'on vient : précédent / suivant
   (`getQuestionNeighbors`, mêmes filtres et même ordre que la liste, à travers

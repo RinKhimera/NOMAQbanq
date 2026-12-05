@@ -38,6 +38,31 @@ objectif existant (même libellé aux accents, casse, ponctuation et espaces
 près).
 _Avoid_ : liste validée, catalogue d'objectifs
 
+**Dimension des soins** :
+Le premier classement d'une question dans le plan directeur du CMC : promotion
+de la santé et prévention de la maladie, affections aiguës, affections
+chroniques, aspects psychosociaux. Liste fermée, une valeur par question.
+_Avoid_ : catégorie, sous-catégorie, type de soins
+
+**Activité du médecin** :
+Le second classement d'une question dans le plan directeur du CMC : évaluation
+et diagnostic, prise en charge, communication, comportements professionnels.
+Liste fermée, une valeur par question, indépendante de la dimension des soins.
+_Avoid_ : catégorie, sous-catégorie, compétence
+
+**Question à classer** :
+Une question à qui il manque la dimension des soins ou l'activité du médecin.
+Elle sert comme les autres en entraînement et en examen ; créer ou modifier
+une question oblige à la classer.
+_Avoid_ : question sans catégorie, question incomplète
+
+**Rendement** :
+Le résultat d'une tentative d'examen découpé par dimension des soins, par
+activité du médecin et par domaine. Les deux premiers découpages ne s'affichent
+que si toutes les questions de l'examen sont classées ; une valeur sans
+question corrigeable se lit « Aucune question », jamais 0 %.
+_Avoid_ : performance, score par catégorie
+
 **Variante d'objectif** :
 Une graphie libre d'un même objectif, héritée de la saisie libre (« Douleur
 abdominale aigue », « Douleur abdominale aiguë »). La fusion remplace toutes les

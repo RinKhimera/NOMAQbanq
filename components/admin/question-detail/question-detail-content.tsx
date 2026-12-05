@@ -379,6 +379,8 @@ export const QuestionDetailContent = ({
             options: q.options,
             domain: q.domain,
             objectifCMC: q.objectifCMC,
+            careDimension: q.careDimension,
+            physicianActivity: q.physicianActivity,
             images: q.images.map((img) => ({
               url: cdnUrl(img.storagePath),
               storagePath: img.storagePath,

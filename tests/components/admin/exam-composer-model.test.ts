@@ -32,6 +32,8 @@ const q = (over: Partial<BankQuestion> = {}): BankQuestion => ({
   question: "Un patient présente une douleur thoracique.",
   domain: "Cardiologie",
   objectifCMC: "Douleur thoracique",
+  careDimension: null,
+  physicianActivity: null,
   options: ["Infarctus", "Péricardite"],
   createdAt: NOW,
   updatedAt: NOW,

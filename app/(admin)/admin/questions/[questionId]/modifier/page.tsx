@@ -61,6 +61,8 @@ export default async function EditQuestionPage({
           domain: question.domain,
           // Une valeur invalide ne se garde pas : l'admin choisit un objectif.
           objective: question.objectiveNeedsFix ? "" : question.objectiveId,
+          careDimension: question.careDimension ?? "",
+          physicianActivity: question.physicianActivity ?? "",
           question: question.question,
           options: question.options,
           sources: question.options.map((_, i) => i),

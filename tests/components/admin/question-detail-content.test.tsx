@@ -18,6 +18,8 @@ const makeFile = (over: Partial<QuestionFile> = {}): QuestionFile => ({
     objectiveId: "obj-toux",
     objectiveNeedsFix: false,
     domain: "Pneumologie",
+    careDimension: null,
+    physicianActivity: null,
     createdAt: NOW - 30 * DAY,
     updatedAt: NOW - 30 * DAY,
     explanation: "Parce que.",

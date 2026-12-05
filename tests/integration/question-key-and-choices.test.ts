@@ -59,6 +59,8 @@ const base = {
   references: ["R1"],
   objectiveId: TEST_OBJECTIVE_ID,
   domain: DOMAIN,
+  careDimension: "acute" as const,
+  physicianActivity: "management" as const,
 }
 
 const asAdmin = () =>

@@ -29,6 +29,7 @@ import {
   user,
 } from "@/db/schema"
 import { requireRole } from "@/lib/auth-guards"
+import type { CareDimension, PhysicianActivity } from "@/lib/cmc-classification"
 import { questionSuccessStats } from "../analytics/answers-sql"
 import type { DomainDraw, DomainSupply } from "../exams/completion"
 import { objectiveLabelSql } from "../objectives/sql"
@@ -115,6 +116,12 @@ const noReferencesSubquery = sql`not exists (
      and jsonb_array_length(nr.references) > 0
 )`
 
+/** Question à classer (`CONTEXT.md`) : dimension ou activité manquante. */
+const unclassifiedSql = sql<boolean>`(
+  "questions"."care_dimension" is null
+  or "questions"."physician_activity" is null
+)`
+
 type BankStats = ReturnType<typeof questionSuccessStats>
 
 /** Dernière confirmation de clé d'une ligne `questions`, ou `null`. */
@@ -159,6 +166,9 @@ export type QuestionListItem = {
   question: string
   domain: string
   objectifCMC: string
+  /** `null` : à classer. */
+  careDimension: CareDimension | null
+  physicianActivity: PhysicianActivity | null
   options: string[]
   /** Epoch ms. */
   createdAt: number
@@ -203,6 +213,10 @@ export type QuestionSelection = {
   /** Clé à vérifier. */
   toVerify?: boolean
   noReferences?: boolean
+  /** Questions à classer. */
+  unclassified?: boolean
+  careDimension?: CareDimension
+  physicianActivity?: PhysicianActivity
   usageFilter?: "all" | "used" | "unused"
   usedInExamId?: string
   /** Absente des N derniers examens blancs (dernière utilisation). */
@@ -230,6 +244,9 @@ const selectionWhere = ({
   objective,
   hasImages,
   noReferences,
+  unclassified,
+  careDimension,
+  physicianActivity,
   usageFilter = "all",
   usedInExamId,
   notUsedInLast,
@@ -268,6 +285,11 @@ const selectionWhere = ({
         ? hasImagesSubquery
         : noImagesSubquery,
     noReferences ? noReferencesSubquery : undefined,
+    unclassified ? unclassifiedSql : undefined,
+    careDimension ? eq(questions.careDimension, careDimension) : undefined,
+    physicianActivity
+      ? eq(questions.physicianActivity, physicianActivity)
+      : undefined,
     usagePredicate,
     notUsedInLast && notUsedInLast > 0
       ? notUsedInLastExams(
@@ -402,6 +424,8 @@ export const questionListItems = async (
         question: questions.question,
         domain: questions.domain,
         objectifCMC: objectiveLabelSql,
+        careDimension: questions.careDimension,
+        physicianActivity: questions.physicianActivity,
         options: questions.options,
         createdAt: questions.createdAt,
         updatedAt: questions.updatedAt,
@@ -458,6 +482,8 @@ export const questionListItems = async (
         question: d.question,
         domain: d.domain,
         objectifCMC: d.objectifCMC,
+        careDimension: d.careDimension,
+        physicianActivity: d.physicianActivity,
         options: d.options,
         createdAt: d.createdAt.getTime(),
         updatedAt: d.updatedAt.getTime(),
@@ -511,15 +537,19 @@ export type QuestionTabCounts = {
   all: number
   toVerify: number
   noReferences: number
+  unclassified: number
 }
 
 /**
  * [Admin] Compteurs des onglets de la liste (Toutes, Clé à vérifier, Sans
- * références) sur la recherche et les filtres en cours : un seul passage sur
+ * références, Sans classement) sur la recherche et les filtres en cours : un seul passage sur
  * l'agrégat de la banque, coûteux sur Neon.
  */
 export const getQuestionTabCounts = async (
-  selection: Omit<QuestionSelection, "toVerify" | "noReferences">,
+  selection: Omit<
+    QuestionSelection,
+    "toVerify" | "noReferences" | "unclassified"
+  >,
 ): Promise<QuestionTabCounts> => {
   await requireRole(["admin"])
   const bankStats = questionSuccessStats()
@@ -535,6 +565,8 @@ export const getQuestionTabCounts = async (
         sql<number>`count(*) filter (where ${noReferencesSubquery})`.mapWith(
           Number,
         ),
+      unclassified:
+        sql<number>`count(*) filter (where ${unclassifiedSql})`.mapWith(Number),
     })
     .from(questions)
     .leftJoin(bankStats, eq(bankStats.questionId, questions.id))
@@ -543,12 +575,14 @@ export const getQuestionTabCounts = async (
         ...selection,
         toVerify: undefined,
         noReferences: undefined,
+        unclassified: undefined,
       }),
     )
   return {
     all: row?.all ?? 0,
     toVerify: row?.toVerify ?? 0,
     noReferences: row?.noReferences ?? 0,
+    unclassified: row?.unclassified ?? 0,
   }
 }
 
@@ -556,7 +590,7 @@ export type QuestionListPage = QuestionsPage & { counts: QuestionTabCounts }
 
 /**
  * [Admin] Page de la liste des questions et compteurs de ses onglets. L'onglet
- * se pose par `toVerify` ou `noReferences` ; le total est le compteur de
+ * se pose par `toVerify`, `noReferences` ou `unclassified` ; le total est le compteur de
  * l'onglet courant.
  */
 export const getQuestionList = async (
@@ -571,7 +605,9 @@ export const getQuestionList = async (
     ? counts.toVerify
     : filters.noReferences
       ? counts.noReferences
-      : counts.all
+      : filters.unclassified
+        ? counts.unclassified
+        : counts.all
   return { items, total, counts }
 }
 
@@ -672,6 +708,9 @@ export type QuestionDetail = {
   /** L'objectif est une valeur invalide, à remplacer. */
   objectiveNeedsFix: boolean
   domain: string
+  /** `null` : à classer. */
+  careDimension: CareDimension | null
+  physicianActivity: PhysicianActivity | null
   /** Epoch ms. */
   createdAt: number
   /** Epoch ms. */
@@ -706,6 +745,8 @@ export const getQuestionById = async (
       objectiveId: questions.objectiveId,
       objectiveNeedsFix: cmcObjectives.needsFix,
       domain: questions.domain,
+      careDimension: questions.careDimension,
+      physicianActivity: questions.physicianActivity,
       createdAt: questions.createdAt,
       updatedAt: questions.updatedAt,
       keyConfirmedAt: questions.keyConfirmedAt,
@@ -761,6 +802,8 @@ export const getQuestionById = async (
     objectiveId: q.objectiveId,
     objectiveNeedsFix: q.objectiveNeedsFix,
     domain: q.domain,
+    careDimension: q.careDimension,
+    physicianActivity: q.physicianActivity,
     createdAt: q.createdAt.getTime(),
     updatedAt: q.updatedAt.getTime(),
     explanation: q.explanation ?? "",
@@ -813,6 +856,87 @@ export const getQuestionExams = async (
     endDate: r.endDate?.getTime() ?? null,
     finalizedAt: r.finalizedAt?.getTime() ?? null,
   }))
+}
+
+// ============================================
+// [Admin] File des questions à classer
+// ============================================
+
+export type ClassificationQueueItem = {
+  id: string
+  question: string
+  options: string[]
+  correctAnswer: string
+  domain: string
+  objectifCMC: string
+  images: QuizImage[]
+  /** Un seul des deux classements peut déjà être posé. */
+  careDimension: CareDimension | null
+  physicianActivity: PhysicianActivity | null
+}
+
+export type ClassificationQueue = {
+  items: ClassificationQueueItem[]
+  /** Questions à classer sur le domaine, passées comprises. */
+  remaining: number
+  progress: { classified: number; total: number }
+}
+
+/** Questions livrées d'un coup à l'écran de classement. */
+const CLASSIFICATION_BATCH_SIZE = 25
+
+/**
+ * [Admin] File des questions à classer, regroupées par objectif du CMC. Une
+ * question classée quitte la file : `skip` ne compte donc que les questions
+ * passées sans être classées.
+ */
+export const getClassificationQueue = async ({
+  domain,
+  skip = 0,
+}: {
+  domain?: string
+  skip?: number
+}): Promise<ClassificationQueue> => {
+  await requireRole(["admin"])
+  const inDomain = selectionWhere({ domain })
+  const offset = Number.isFinite(skip) ? clamp(skip, 0, 100_000) : 0
+  const [rows, [counts]] = await Promise.all([
+    db
+      .select({
+        id: questions.id,
+        question: questions.question,
+        options: questions.options,
+        correctAnswer: questions.correctAnswer,
+        domain: questions.domain,
+        objectifCMC: cmcObjectives.label,
+        careDimension: questions.careDimension,
+        physicianActivity: questions.physicianActivity,
+      })
+      .from(questions)
+      .innerJoin(cmcObjectives, eq(cmcObjectives.id, questions.objectiveId))
+      .where(and(inDomain, unclassifiedSql))
+      .orderBy(asc(cmcObjectives.label), asc(questions.id))
+      .limit(CLASSIFICATION_BATCH_SIZE)
+      .offset(offset),
+    db
+      .select({
+        total: sql<number>`count(*)`.mapWith(Number),
+        remaining:
+          sql<number>`count(*) filter (where ${unclassifiedSql})`.mapWith(
+            Number,
+          ),
+      })
+      .from(questions)
+      .where(inDomain),
+  ])
+  const images = await fetchImages(rows.map((r) => r.id))
+  const total = counts?.total ?? 0
+  const remaining = counts?.remaining ?? 0
+  return {
+    items: rows.map((r) => ({ ...r, images: images.get(r.id) ?? [] })),
+    remaining,
+    progress: { classified: total - remaining, total },
+  }
 }
 
 // ============================================
@@ -1266,6 +1390,8 @@ export type QuestionExportRow = {
   references: string[]
   objectifCMC: string
   domain: string
+  careDimension: CareDimension | null
+  physicianActivity: PhysicianActivity | null
   hasImages: boolean
   imagesCount: number
   /** Epoch ms. */
@@ -1297,6 +1423,8 @@ export const getQuestionsForExport = async (
       correctAnswer: questions.correctAnswer,
       objectifCMC: objectiveLabelSql,
       domain: questions.domain,
+      careDimension: questions.careDimension,
+      physicianActivity: questions.physicianActivity,
       createdAt: questions.createdAt,
       explanation: questionExplanations.explanation,
       references: questionExplanations.references,
@@ -1349,6 +1477,8 @@ export const getQuestionsForExport = async (
       references: r.references ?? [],
       objectifCMC: r.objectifCMC,
       domain: r.domain,
+      careDimension: r.careDimension,
+      physicianActivity: r.physicianActivity,
       hasImages: imagesCount > 0,
       imagesCount,
       createdAt: r.createdAt.getTime(),

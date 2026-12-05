@@ -36,6 +36,8 @@ const row = (
   references: ["UpToDate", "Harrison"],
   objectifCMC: "Dyspnée",
   domain: "Cardiologie",
+  careDimension: null,
+  physicianActivity: null,
   hasImages: true,
   imagesCount: 2,
   createdAt: Date.UTC(2026, 8, 30),
