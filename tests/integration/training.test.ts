@@ -574,6 +574,16 @@ describe("anti-triche : correction training masquée pendant un examen ouvert", 
     expect(r.answers[qIds[0]]?.selectedAnswer).toBe("A")
     expect(r.answers[qIds[0]]?.isCorrect).toBeUndefined()
     expect(r.answers[qIds[1]]?.isCorrect).toBe(true)
+
+    // Le score compte la réponse différée : retenu avec elle.
+    expect(r.session.score).toBeNull()
+  })
+
+  it("getTrainingSessionResults : un admin lit le score enregistré de la même série", async () => {
+    asAdmin()
+    const r = await getTrainingSessionResults(completedSid)
+    if (!r || "error" in r) throw new Error("résultats attendus")
+    expect(r.session.score).toBe(100)
   })
 
   it("getTrainingSessionById (complétée) : même masquage", async () => {

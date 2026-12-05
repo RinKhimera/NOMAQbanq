@@ -24,6 +24,7 @@ import {
 import { requireRole } from "@/lib/auth-guards"
 import type { ExamSchedule } from "@/lib/exam-phase"
 import { PASS_THRESHOLD } from "@/lib/score"
+import { participationScore } from "../attempts/readable-score"
 import {
   type SubmittedStatus,
   finalizedDate,
@@ -89,6 +90,7 @@ const participationFigures = async (
   Map<string, Omit<ExamFigures, "eligible" | "participations" | "locked">>
 > => {
   if (examIds.length === 0) return new Map()
+  const score = participationScore("raw")
   const rows = await db
     .select({
       examId: examParticipations.examId,
@@ -106,16 +108,14 @@ const participationFigures = async (
         ),
       average: sql<
         number | null
-      >`floor(avg(${examParticipations.score}) filter (where ${SUBMITTED}))`.mapWith(
+      >`floor(avg(${score}) filter (where ${SUBMITTED}))`.mapWith(
         nullableNumber,
       ),
       best: sql<
         number | null
-      >`max(${examParticipations.score}) filter (where ${SUBMITTED})`.mapWith(
-        nullableNumber,
-      ),
+      >`max(${score}) filter (where ${SUBMITTED})`.mapWith(nullableNumber),
       passed:
-        sql<number>`count(*) filter (where ${SUBMITTED} and ${examParticipations.score} >= ${PASS_THRESHOLD})`.mapWith(
+        sql<number>`count(*) filter (where ${SUBMITTED} and ${score} >= ${PASS_THRESHOLD})`.mapWith(
           Number,
         ),
     })
@@ -451,10 +451,11 @@ export const getExamLeaderboard = async (
   examId: string,
 ): Promise<LeaderboardEntry[]> => {
   await requireRole(["admin"])
+  const score = participationScore("raw")
   const rows = await db
     .select({
       participationId: examParticipations.id,
-      score: examParticipations.score,
+      score,
       completedAt: examParticipations.completedAt,
       status: examParticipations.status,
       userId: user.id,
@@ -475,7 +476,7 @@ export const getExamLeaderboard = async (
       ),
     )
     .orderBy(
-      desc(examParticipations.score),
+      desc(score),
       asc(examParticipations.completedAt),
       // Un lot auto-soumis partage le même `completedAt` : sans clé unique,
       // l'ordre des ex æquo changerait d'un rendu à l'autre.

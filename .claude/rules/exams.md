@@ -108,24 +108,45 @@ colonne)` dans le WHERE des canaux de
   compilation au lieu du silence. Une réponse dont la clé est retenue n'est
   **ni juste ni fausse** : `SessionResults` la compte « différée », et un
   lecteur qui dérive un compteur de `isCorrect` doit d'abord lire
-  `keyWithheld`. Troisième entrée, pour les LECTURES DE SCORE :
-  `scoreWithheldForOwner(colonneUserId, réponsesSQL, examenPropre?)` — le
+  `keyWithheld`.
+- **Lecture d'un score de tentative = un seul module**,
+  `features/attempts/readable-score.ts` : `participationScore(lecteur)` et
+  `trainingSessionScore(lecteur)` rendent le score, ou `null` s'il est retenu
+  (ou, pour une série, si elle n'a pas été close avec un score). Le
   score enregistré compte les réponses différées, le lire à côté des
   compteurs qui les excluent (ou avant/après dans une moyenne) redonnerait la
-  clé par soustraction. Une PARTICIPATION passe en plus son examen propre
-  (`exam_participations.exam_id`) : son score est retenu tant que cet examen
+  clé par soustraction. La colonne `score` de `exam_participations` et de
+  `training_sessions` ne se lit nulle part ailleurs (verrou :
+  `tests/architecture/attempt-score-reads.test.ts`). Le lecteur est une
+  intention : `{ viewer }` (ce lecteur lit une ligne qu'il a le droit de
+  lire : la sienne, ou celle d'autrui s'il est admin, jamais retenu ; un
+  étudiant ne s'y passe pas pour la ligne d'un autre), `"owner"` (classement, percentile,
+  courriel de clôture, suivi admin : la retenue s'indexe sur le PROPRIÉTAIRE
+  de la ligne, son score lu par un camarade lui revient, et un lecteur admin
+  y voit ce que voient les candidats ; cette forme n'existe pas pour une
+  série, que nul autre que son propriétaire ou un admin ne lit) ou `"raw"` (lecture admin, agrégat de
+  plateforme ; tout nouveau lecteur brut s'ajoute à la liste du verrou, avec
+  sa raison). Une PARTICIPATION est retenue par son examen propre tant qu'il
   est ouvert (`end_date > now()`, la borne du verrou), réponses ou non — une
   participation auto-soumise sans réponse a un score `0` enregistré qui, lu
-  pendant la fenêtre, fabrique « 0 réussi · 0 % ». Une session
+  pendant la fenêtre, fabrique « 0 réussi · 0 % » — et par toute réponse à une
+  question d'un examen ouvert que passe son propriétaire. Une session
   d'entraînement n'a pas d'examen propre : retenue par ses réponses seules.
-  La retenue s'indexe sur le PROPRIÉTAIRE du score, pas sur le lecteur : son
-  score lu par un camarade (classement) ou envoyé par courriel (cron de
-  clôture) lui revient. `scoreWithheldFor(viewer, …)` est la forme
-  « je lis mes propres scores » (admin jamais retenu) ; un lecteur admin lit
-  le score brut partout. Toute lecture étudiant d'un `score` (session,
-  participation, historique, graphique, moyenne, classement, courriel) le
-  projette en `null` quand il est retenu et l'exclut des agrégats — une
-  moyenne sans lecture lisible est `null`, jamais `0` (faux « 0 % »). Les
+  La retenue se juge à l'horloge de Postgres, le masquage de la correction
+  (`lockFor`) à celle de Node : à l'instant où un examen ferme, l'écart entre
+  les deux peut rendre un score retenu à côté d'une correction ouverte, ou
+  l'inverse ; accepté.
+  Un agrégat s'écrit sur la projection, sans filtre à part (`avg(score)`,
+  `count(score)`, `score >= seuil`) : un score retenu en sort de lui-même, et
+  une moyenne sans lecture lisible est `null`, jamais `0` (faux « 0 % »). Le
+  prédicat (`scoreWithheldForOwner`) et « quel examen retient »
+  (`withholdingExamTitle`) restent dans le module du verrou, et le décompte
+  des réponses données (`participationAnswerCount`,
+  `trainingSessionAnswerCount`) vit avec la lecture du score, dont il partage
+  la sous-requête ; un lecteur ne
+  les compose pas. La règle est prouvée une fois dans
+  `tests/integration/readable-score.test.ts`, les tests des lecteurs ne
+  gardent que leur câblage. Les
   composants rendent `null` comme « retenu » (`formatScore`). Le score n'est
   jamais recalculé ni réécrit ; les vues de passation (`getExamSession`,
   `getTrainingSessionById`) ne le portent pas. Corollaire :

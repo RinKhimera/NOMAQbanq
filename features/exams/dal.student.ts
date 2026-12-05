@@ -27,16 +27,14 @@ import {
 import type { AttemptTiming } from "@/lib/attempt-clock"
 import { getCurrentSession } from "@/lib/dal"
 import { canReadResults, isOpen } from "@/lib/exam-phase"
+import {
+  participationAnswerCount,
+  participationScore,
+  participationScoreWithheldBy,
+} from "../attempts/readable-score"
 import { objectiveLabelSql } from "../objectives/sql"
 import { hasAccess } from "../payments/dal"
-import {
-  AnswerKeyLock,
-  type LockUser,
-  lockFor,
-  scoreWithheldFor,
-  scoreWithheldForOwner,
-  viewerOf,
-} from "../questions/answer-key-lock"
+import { AnswerKeyLock, lockFor, viewerOf } from "../questions/answer-key-lock"
 import { fetchImages, toQuizQuestion } from "../questions/quiz-bridge"
 import {
   type SubmittedStatus,
@@ -48,75 +46,6 @@ import {
 import { SUBMITTED, examPopulation } from "./population"
 import { DEFAULT_PAUSE_MINUTES } from "./schemas"
 import type { ExamAudienceType } from "./schemas"
-
-// Questions RÉPONDUES d'une participation, corrélées à la ligne
-// `exam_participations` lue — la forme attendue par `scoreWithheldFor`. Avec
-// l'examen propre de la participation en plus : son score est retenu tant que
-// cet examen est ouvert, réponses ou non (une participation sans réponse a un
-// score `0` enregistré) — un score d'examen ne se lit qu'après la clôture.
-const answeredQuestionIds = sql`
-  select a.question_id
-    from exam_answers a
-   where a.participation_id = ${examParticipations.id}
-     and a.selected_answer is not null
-     and a.selected_answer <> ''`
-const ownExamId = sql`${examParticipations.examId}`
-
-/** Score enregistré, ou `null` s'il est retenu pour le lecteur (voir `scoreWithheldFor`). */
-export const readableParticipationScore = (viewer: LockUser) =>
-  sql<
-    number | null
-  >`case when ${scoreWithheldFor(viewer, answeredQuestionIds, ownExamId)} then null else ${examParticipations.score} end`
-
-/** Filtre d'agrégat : seules les participations dont le score est lisible. */
-export const participationScoreReadable = (viewer: LockUser) =>
-  sql`not ${scoreWithheldFor(viewer, answeredQuestionIds, ownExamId)}`
-
-/**
- * Forme propriétaire de `participationScoreReadable` : lisible pour l'étudiant
- * de la ligne, quel qu'il soit. Pour un agrégat sur plusieurs étudiants.
- */
-export const ownerParticipationScoreReadable = sql`not ${scoreWithheldForOwner(sql`${examParticipations.userId}`, answeredQuestionIds, ownExamId)}`
-
-/**
- * Titre de l'examen encore OUVERT qui retient le score de la ligne lue (une
- * de ses questions y a été répondue), pour « Publié à la fermeture de … » ;
- * `null` si le score est lisible, ou pour un admin. L'examen propre est
- * écarté : ouvert, la ligne se rend « Soumis », sans score. Il se compare via
- * `ownExamId` (un `sql` imbriqué) : une colonne placée directement dans ce
- * gabarit serait déqualifiée par le select mono-table et `exam_id` devient
- * ambigu au milieu des jointures.
- */
-const withheldByOpenExamTitle = (viewer: LockUser) =>
-  viewer.role === "admin"
-    ? sql<string | null>`null`
-    : sql<
-        string | null
-      >`case when ${scoreWithheldFor(viewer, answeredQuestionIds, ownExamId)} then (
-        select akl_e.title
-          from exam_questions akl_q
-          join exams akl_e on akl_e.id = akl_q.exam_id
-          join exam_participations akl_p
-            on akl_p.exam_id = akl_q.exam_id and akl_p.user_id = ${viewer.id}
-         where akl_q.question_id in (${answeredQuestionIds})
-           and akl_e.end_date > now()
-           and akl_e.id <> ${ownExamId}
-         order by akl_e.end_date, akl_e.id
-         limit 1
-      ) end`
-
-/** Réponses données d'une participation (la colonne lue est celle de la ligne). */
-const answeredCountSql = sql<number>`(select count(*) from (${answeredQuestionIds}) answered)`
-
-/**
- * Score de la ligne lue, ou `null` s'il est retenu pour son PROPRIÉTAIRE —
- * pour les lectures où le lecteur n'est pas le propriétaire (classement,
- * courriel de clôture). Un lecteur admin lit `examParticipations.score`, sauf
- * sur le classement des candidats, qui lui montre ce qu'ils voient.
- */
-export const ownerReadableScore = sql<
-  number | null
->`case when ${scoreWithheldForOwner(sql`${examParticipations.userId}`, answeredQuestionIds, ownExamId)} then null else ${examParticipations.score} end`
 
 /**
  * Un examen `subscribers` réserve son contenu (texte des questions,
@@ -261,14 +190,14 @@ export const getExamsWithParticipation = cache(
       const parts = await db
         .select({
           examId: examParticipations.examId,
-          score: readableParticipationScore(viewer),
+          score: participationScore({ viewer }),
           status: examParticipations.status,
           startedAt: examParticipations.startedAt,
           completedAt: examParticipations.completedAt,
           pauseStartedAt: examParticipations.pauseStartedAt,
           totalPauseDurationMs: examParticipations.totalPauseDurationMs,
-          answeredCount: answeredCountSql.mapWith(Number),
-          withheldBy: withheldByOpenExamTitle(viewer),
+          answeredCount: participationAnswerCount().mapWith(Number),
+          withheldBy: participationScoreWithheldBy(viewer),
         })
         .from(examParticipations)
         .where(
@@ -573,7 +502,7 @@ export type ExamRanking = {
  * Population et ordre du classement admin et du percentile : participations
  * terminées d'étudiants, hors admin et supprimés, score décroissant puis
  * première soumission. Un score retenu pour son propriétaire
- * (`ownerReadableScore`) sort du classement : le rang et le percentile
+ * (`participationScore("owner")`) sort du classement : le rang et le percentile
  * comptent les mêmes participants. `null` = pas d'accès.
  */
 export const getExamRanking = cache(
@@ -597,8 +526,8 @@ export const getExamRanking = cache(
       db
         .select({
           status: examParticipations.status,
-          score: readableParticipationScore(viewer),
-          withheldBy: withheldByOpenExamTitle(viewer),
+          score: participationScore({ viewer }),
+          withheldBy: participationScoreWithheldBy(viewer),
         })
         .from(examParticipations)
         .where(
@@ -622,7 +551,7 @@ export const getExamRanking = cache(
         userId: examParticipations.userId,
         username: user.username,
         image: user.image,
-        score: ownerReadableScore.as("score"),
+        score: participationScore("owner").as("score"),
         completedAt: examParticipations.completedAt,
       })
       .from(examParticipations)
@@ -824,7 +753,8 @@ export const getParticipantExamResults = async (
       id: examParticipations.id,
       userId: examParticipations.userId,
       status: examParticipations.status,
-      score: examParticipations.score,
+      // Lu par son propriétaire ou par un admin : `{ viewer }` couvre les deux.
+      score: participationScore({ viewer: viewerOf(session.user) }),
       startedAt: examParticipations.startedAt,
       completedAt: examParticipations.completedAt,
     })
@@ -914,16 +844,7 @@ export const getParticipantExamResults = async (
     participant: {
       participationId: p.id,
       userId: p.userId,
-      // Le score compte les réponses différées : retenu avec elles (voir
-      // `scoreWithheldFor`), jamais transmis au client.
-      score: answerRows.some(
-        (a) =>
-          a.selectedAnswer !== null &&
-          a.selectedAnswer !== "" &&
-          lock.has(a.questionId),
-      )
-        ? null
-        : p.score,
+      score: p.score,
       completedAt: p.completedAt?.getTime() ?? null,
       startedAt: p.startedAt?.getTime() ?? null,
       status: p.status,

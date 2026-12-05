@@ -2,7 +2,7 @@ import { and, eq, inArray, lte, sql } from "drizzle-orm"
 import "server-only"
 import { db } from "@/db"
 import { examParticipations, exams, user } from "@/db/schema"
-import { ownerReadableScore } from "../exams/dal.student"
+import { participationScore } from "../attempts/readable-score"
 import { examPopulation } from "../exams/population"
 
 /** En dessous de ce nombre de participations lisibles, pas de percentile. */
@@ -15,7 +15,7 @@ export type ExamPercentiles = Record<string, number | null>
  * Percentiles des participations de `userId` aux examens clos (tous, ou ceux
  * de `examIds`). Le groupe de pairs est celui du classement, restreint aux
  * comptes étudiants non supprimés, et lu par la même retenue
- * (`ownerReadableScore`) : une participation au score retenu n'est ni cible
+ * (`participationScore("owner")`) : une participation au score retenu n'est ni cible
  * ni pair. Sans garde : l'appelant la porte.
  */
 export const percentilesOf = async (
@@ -27,7 +27,7 @@ export const percentilesOf = async (
       id: examParticipations.id,
       examId: examParticipations.examId,
       userId: examParticipations.userId,
-      score: ownerReadableScore.as("score"),
+      score: participationScore("owner").as("score"),
     })
     .from(examParticipations)
     .innerJoin(exams, eq(exams.id, examParticipations.examId))

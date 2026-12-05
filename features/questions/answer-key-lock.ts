@@ -160,6 +160,33 @@ export const excludeLocked = (viewer: LockViewer, questionId: SQL): SQL => {
   )`
 }
 
+// Examens ouverts où `ownerId` participe et qui contiennent une question
+// répondue de la ligne lue : ce qui retient un score, et ce qui le nomme.
+const openExamsAnswered = (ownerId: SQL, answeredQuestionIds: SQL) => sql`
+      from exam_questions akl_q
+      join exams akl_e on akl_e.id = akl_q.exam_id
+      join exam_participations akl_p
+        on akl_p.exam_id = akl_q.exam_id and akl_p.user_id = ${ownerId}
+     where akl_q.question_id in (${answeredQuestionIds})
+       and akl_e.end_date > now()`
+
+/**
+ * Titre de l'examen ouvert qui retient le score de la ligne lue, le premier à
+ * fermer, pour « Publié à la fermeture de … ». `ownExamId` est écarté : ouvert,
+ * la participation se rend « Soumis », sans score ni titre. `null` si aucun
+ * autre examen ouvert ne partage une question répondue.
+ */
+export const withholdingExamTitle = (
+  ownerId: SQL,
+  answeredQuestionIds: SQL,
+  ownExamId: SQL,
+): SQL<string | null> => sql<string | null>`(
+    select akl_e.title ${openExamsAnswered(ownerId, answeredQuestionIds)}
+       and akl_e.id <> ${ownExamId}
+     order by akl_e.end_date, akl_e.id
+     limit 1
+  )`
+
 /**
  * Même règle, appliquée aux LECTURES DE SCORE. Le score enregistré compte
  * toutes les réponses, différées comprises ; le restituer à côté des compteurs
@@ -180,6 +207,9 @@ export const excludeLocked = (viewer: LockViewer, questionId: SQL): SQL => {
  * est ouvert, réponses ou non — une participation sans réponse a un score
  * `0` enregistré, qu'un examen encore ouvert ne doit pas plus livrer qu'un
  * autre. Une session d'entraînement n'a pas d'examen propre.
+ *
+ * Les lecteurs ne composent pas ce prédicat : ils lisent le score par
+ * `features/attempts/readable-score.ts`.
  */
 export const scoreWithheldForOwner = (
   ownerId: SQL,
@@ -187,13 +217,7 @@ export const scoreWithheldForOwner = (
   ownExamId?: SQL,
 ): SQL<boolean> => {
   const byAnsweredQuestions = sql<boolean>`exists (
-    select 1
-      from exam_questions akl_q
-      join exams akl_e on akl_e.id = akl_q.exam_id
-      join exam_participations akl_p
-        on akl_p.exam_id = akl_q.exam_id and akl_p.user_id = ${ownerId}
-     where akl_q.question_id in (${answeredQuestionIds})
-       and akl_e.end_date > now()
+    select 1 ${openExamsAnswered(ownerId, answeredQuestionIds)}
   )`
   if (!ownExamId) return byAnsweredQuestions
   return sql<boolean>`(exists (

@@ -4,6 +4,7 @@ import "server-only"
 import { db } from "@/db"
 import { examParticipations, questions, user } from "@/db/schema"
 import { PASS_THRESHOLD } from "@/lib/score"
+import { participationScore } from "../attempts/readable-score"
 import { formatMarketingStat, resolveSuccessRate } from "./lib"
 
 export type MarketingStats = {
@@ -40,7 +41,7 @@ export const getMarketingStats = cache(async (): Promise<MarketingStats> => {
           Number,
         ),
       passed:
-        sql<number>`count(*) filter (where ${examParticipations.status} in ('completed','auto_submitted') and ${examParticipations.score} >= ${PASS_THRESHOLD})`.mapWith(
+        sql<number>`count(*) filter (where ${examParticipations.status} in ('completed','auto_submitted') and ${participationScore("raw")} >= ${PASS_THRESHOLD})`.mapWith(
           Number,
         ),
     })

@@ -46,7 +46,7 @@ export const scoreTextClass = (score: number | null): string =>
 
 /**
  * Score affichable (« 72 % », espace insécable comme `formatPercent`), ou « — »
- * quand il est retenu (`null`, voir `scoreWithheldFor`).
+ * quand il est retenu (`null`, voir `features/attempts/readable-score.ts`).
  */
 export const formatScore = (score: number | null): string =>
   score === null ? "—" : `${score} %`
@@ -88,7 +88,7 @@ export type AttemptSummary = Record<AnswerOutcome, number> & {
   /**
    * Le score enregistré compte les réponses différées alors que les compteurs
    * les excluent : l'afficher à côté d'elles révélerait par soustraction
-   * combien sont justes. Jumeau client de `scoreWithheldFor` (DAL).
+   * combien sont justes. Jumeau client de la retenue du score (`features/attempts/readable-score.ts`).
    */
   scoreWithheld: boolean
 }
