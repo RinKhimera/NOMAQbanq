@@ -192,6 +192,57 @@ describe("QuizRunner", () => {
     })
   })
 
+  it("la barre du haut ne porte pas de jauge de progression", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{ q1: { selected: "Aspirine" } }}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument()
+  })
+
+  it("le panneau « Questions » s'ouvre sur les compteurs, sans décompte en double", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{ q1: { selected: "Aspirine" } }}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    expect(screen.queryByText("1/3")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId("btn-questions"))
+    const sheet = screen.getByRole("dialog")
+    expect(within(sheet).getByTestId("counter-answered")).toHaveTextContent("1")
+    expect(within(sheet).queryByText("1/3")).not.toBeInTheDocument()
+  })
+
+  it("les touches de défilement atteignent la question depuis la barre d'actions", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{}}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    const pane = screen.getByRole("main", { name: "Question" })
+    fireEvent.keyDown(screen.getByTestId("btn-next"), { key: "ArrowDown" })
+    expect(pane.scrollTop).toBe(40)
+    fireEvent.keyDown(screen.getByTestId("btn-next"), { key: "Home" })
+    expect(pane.scrollTop).toBe(0)
+
+    // Jumeau : la grille du navigateur garde ses propres touches.
+    fireEvent.keyDown(navigatorCell(1), { key: "ArrowDown" })
+    expect(pane.scrollTop).toBe(0)
+  })
+
   it("la calculatrice s'ouvre en panneau et Échap rend le focus à son bouton", () => {
     render(
       <QuizRunner

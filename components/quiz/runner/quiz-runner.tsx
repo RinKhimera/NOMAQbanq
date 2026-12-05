@@ -5,7 +5,13 @@ import {
   FlaskConical,
   WifiOff,
 } from "lucide-react"
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import { Calculator } from "@/components/quiz/calculator"
 import { LabValues } from "@/components/quiz/lab-values"
 import { passationCells } from "@/components/quiz/navigator/cells"
@@ -58,6 +64,28 @@ export interface QuizRunnerProps {
   callbacks: QuizCallbacks
 }
 
+const LINE_SCROLL_PX = 40
+
+const scrollKeyTarget = (key: string, pane: HTMLElement): number | null => {
+  const page = pane.clientHeight * 0.9
+  switch (key) {
+    case "ArrowDown":
+      return pane.scrollTop + LINE_SCROLL_PX
+    case "ArrowUp":
+      return pane.scrollTop - LINE_SCROLL_PX
+    case "PageDown":
+      return pane.scrollTop + page
+    case "PageUp":
+      return pane.scrollTop - page
+    case "Home":
+      return 0
+    case "End":
+      return pane.scrollHeight
+    default:
+      return null
+  }
+}
+
 function QuizRunnerInner({
   questions,
   initialAnswers,
@@ -92,6 +120,32 @@ function QuizRunnerInner({
   useEffect(() => {
     if (questionPaneRef.current) questionPaneRef.current.scrollTop = 0
   }, [session.currentIndex])
+
+  // Les touches de défilement n'agissent que sur la zone qui a le focus, et il
+  // reste sur « Suivante » d'une question à l'autre : les relayer vers la
+  // question. Un dialogue, un champ et la grille du navigateur gardent les
+  // leurs (un portail React remonte ses événements jusqu'ici).
+  const relayScrollKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const pane = questionPaneRef.current
+    const target = e.target as HTMLElement
+    if (
+      !pane ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      pane.contains(target) ||
+      target.closest(
+        'aside, [role="dialog"], [role="alertdialog"], input, textarea, select',
+      )
+    ) {
+      return
+    }
+    const top = scrollKeyTarget(e.key, pane)
+    if (top === null) return
+    e.preventDefault()
+    pane.scrollTop = top
+  }
 
   const isExam = mode.kind === "exam"
   const tutor = mode.feedback === "immediate"
@@ -193,8 +247,12 @@ function QuizRunnerInner({
   // L'écran tient dans la fenêtre : la barre du haut et la barre d'actions
   // encadrent deux zones qui défilent chacune pour soi (navigateur, question).
   // La barre d'actions ne recouvre donc jamais la carte ni sa correction.
+  // `h-screen` sert de repli aux navigateurs sans `dvh`.
   return (
-    <div className="flex h-dvh flex-col">
+    <div
+      className="flex h-screen flex-col supports-[height:100dvh]:h-dvh"
+      onKeyDown={relayScrollKey}
+    >
       {isResting && (
         <PauseDialog
           isOpen={true}
@@ -276,13 +334,13 @@ function QuizRunnerInner({
               />
             </aside>
 
-            {/* Focalisable : les touches de défilement n'agissent que sur la
-                zone qui a le focus, et il part dans la barre d'actions. */}
+            {/* Contour de focus intérieur : l'anneau commun, extérieur, serait
+                recouvert par la barre d'actions et coupé par la fenêtre. */}
             <main
               ref={questionPaneRef}
               tabIndex={0}
               aria-label="Question"
-              className="focus-ring min-w-0 flex-1 overflow-y-auto"
+              className="outline-accent min-w-0 flex-1 overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
             >
               <div className="mx-auto flex w-full max-w-215 flex-col gap-3 px-4 pt-4 pb-8 sm:px-6 md:pt-6">
                 {!online && (

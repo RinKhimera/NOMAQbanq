@@ -28,10 +28,14 @@ const renderAt = (currentIndex: number, extra: Extra = {}) => {
 }
 
 describe("SessionActionBar", () => {
-  it("première question : « Précédente » désactivée, « Suivante » avance", () => {
-    const { onNext } = renderAt(0)
+  it("première question : « Précédente » inerte mais focalisable, « Suivante » avance", () => {
+    const { onNext, onPrevious } = renderAt(0)
 
-    expect(screen.getByTestId("btn-previous")).toBeDisabled()
+    const previous = screen.getByTestId("btn-previous")
+    expect(previous).toHaveAttribute("aria-disabled", "true")
+    expect(previous).not.toBeDisabled()
+    fireEvent.click(previous)
+    expect(onPrevious).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId("btn-next"))
     expect(onNext).toHaveBeenCalledOnce()
   })
@@ -128,9 +132,22 @@ describe("SessionActionBar", () => {
     expect(onValidate).toHaveBeenCalledOnce()
   })
 
-  it("pendant la validation, l'action primaire est verrouillée", () => {
-    renderAt(0, { onValidate: vi.fn(), isValidating: true })
+  it("pendant la validation, l'action primaire est inerte mais garde le focus", () => {
+    const onValidate = vi.fn()
+    renderAt(0, { onValidate, isValidating: true })
 
-    expect(screen.getByTestId("btn-validate-answer")).toBeDisabled()
+    const primary = screen.getByTestId("btn-validate-answer")
+    expect(primary).toHaveAttribute("aria-disabled", "true")
+    expect(primary).not.toBeDisabled()
+    fireEvent.click(primary)
+    expect(onValidate).not.toHaveBeenCalled()
+  })
+
+  it("aucun bouton de la barre ne soumet un formulaire englobant", () => {
+    renderAt(1)
+
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveAttribute("type", "button")
+    }
   })
 })

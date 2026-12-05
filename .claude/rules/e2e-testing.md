@@ -150,7 +150,7 @@ par attribut, jamais par une classe de couleur. Tout nouveau composant
 interactif (quiz, **F2 audience**, etc.) doit recevoir un `data-testid` stable.
 
 - **Passation** : à la dernière question, `btn-next` est `aria-disabled`,
-  jamais remplacé par la fin. Les compteurs existent en double (colonne et
+  jamais remplacé par la fin ; `btn-previous` l'est à la première. Les compteurs existent en double (colonne et
   Sheet) quand le Sheet est ouvert. « Question 3 / 10 » figure dans la barre ET dans la carte →
   `getByRole("heading", { name: "Question 3 / 10" })` (la carte). Le titre de la
   série ou de l'examen est le `h1` de la page. Sous 1024 px, le navigateur de

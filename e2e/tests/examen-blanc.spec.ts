@@ -94,7 +94,6 @@ test.describe("Examen Blanc — session complete", () => {
       page.locator('[data-testid="answer-option-0"][data-selected="true"]'),
     ).toBeVisible()
 
-    // Submit from header
     await examen.submitExam()
     await expect(
       page.locator("[data-sonner-toast]").filter({ hasText: /soumis/i }),

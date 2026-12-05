@@ -6,7 +6,10 @@ import { SkeletonText } from "@/components/ui/skeleton-patterns"
  * dès 1024 px, carte de question, barre d'actions au pied de l'écran.
  */
 export const PassationSkeleton = ({ label }: { label: string }) => (
-  <output aria-label={label} className="flex h-dvh flex-col">
+  <output
+    aria-label={label}
+    className="flex h-screen flex-col supports-[height:100dvh]:h-dvh"
+  >
     <div className="border-line bg-surface flex h-14 shrink-0 items-center justify-between gap-4 px-5 lg:border-b">
       <Skeleton className="h-4 w-48" />
       <Skeleton className="h-3.5 w-24" />

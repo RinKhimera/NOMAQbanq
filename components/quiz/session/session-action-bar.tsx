@@ -43,9 +43,11 @@ export const SessionActionBar = ({
   onValidate,
   isValidating = false,
 }: SessionActionBarProps) => {
-  // À la dernière question, « Suivante » reste focalisable (`aria-disabled`) :
-  // un bouton `disabled` perdrait le focus clavier qui vient de l'activer.
-  const atEnd = !onValidate && currentIndex === totalQuestions - 1
+  // Inertes mais focalisables (`aria-disabled`), aux deux bouts de la série
+  // comme pendant l'envoi d'une validation : un bouton `disabled` perdrait le
+  // focus clavier qui vient de l'activer.
+  const atStart = currentIndex === 0
+  const inert = onValidate ? isValidating : currentIndex === totalQuestions - 1
 
   return (
     <footer
@@ -55,6 +57,7 @@ export const SessionActionBar = ({
       <Button
         variant="outline"
         size="sm"
+        type="button"
         data-testid="btn-flag"
         data-flagged={isFlagged}
         aria-pressed={isFlagged}
@@ -74,19 +77,20 @@ export const SessionActionBar = ({
       <Button
         variant="outline"
         size="sm"
-        onClick={onPrevious}
-        disabled={currentIndex === 0}
+        type="button"
+        onClick={atStart ? undefined : onPrevious}
+        aria-disabled={atStart || undefined}
         data-testid="btn-previous"
-        className="max-md:size-11 max-md:shrink-0 max-md:px-0"
+        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-md:size-11 max-md:shrink-0 max-md:px-0"
       >
         <ArrowLeft aria-hidden />
         <span className="max-md:sr-only">Précédente</span>
       </Button>
       <Button
         size="sm"
-        onClick={onValidate ?? (atEnd ? undefined : onNext)}
-        disabled={!!onValidate && isValidating}
-        aria-disabled={atEnd || undefined}
+        type="button"
+        onClick={inert ? undefined : (onValidate ?? onNext)}
+        aria-disabled={inert || undefined}
         data-testid={onValidate ? "btn-validate-answer" : "btn-next"}
         className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-md:h-11 max-md:min-w-0 max-md:flex-1 md:min-w-44"
       >
@@ -105,6 +109,7 @@ export const SessionActionBar = ({
         variant="outline"
         size="sm"
         onClick={onFinish}
+        type="button"
         data-testid="btn-finish"
         className="max-md:h-11 md:ml-auto"
       >
