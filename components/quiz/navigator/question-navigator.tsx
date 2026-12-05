@@ -52,6 +52,8 @@ type NavigatorPanelProps = {
   columns: 5 | 8
   kind: "passation" | "correction"
   title?: string
+  /** `false` quand la page affiche ses propres compteurs (passation). */
+  showCount?: boolean
   /** La grille occupe la hauteur restante de sa colonne et y défile seule. */
   fill?: boolean
 }
@@ -68,8 +70,10 @@ export const NavigatorPanel = ({
   columns,
   kind,
   title = "Questions",
+  showCount = true,
   fill = false,
 }: NavigatorPanelProps) => {
+  const answered = cells.filter((c) => c.state !== "unanswered").length
   const count = (state: NavigatorCellState) =>
     cells.filter((c) => c.state === state).length
   const legend = LEGEND[kind].filter(
@@ -85,9 +89,9 @@ export const NavigatorPanel = ({
         <span className="text-ink-3 font-mono text-xs font-medium tracking-[0.06em] uppercase">
           {title}
         </span>
-        {kind === "correction" && (
+        {showCount && (
           <span className="text-ink-3 font-mono text-xs">
-            {count("correct")}/{cells.length}
+            {kind === "passation" ? answered : count("correct")}/{cells.length}
           </span>
         )}
       </div>

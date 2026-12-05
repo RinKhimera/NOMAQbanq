@@ -12,6 +12,8 @@ type SessionActionBarProps = {
   onFinish: () => void
   /** « Terminer la série », « Soumettre ». */
   finishLabel: string
+  /** Libellé de la fin sous 768 px, quand le long ne tient pas (« Terminer »). */
+  finishShortLabel?: string
   isFlagged?: boolean
   onFlagToggle: () => void
   /** Mode tuteur : un choix attend sa validation. */
@@ -35,6 +37,7 @@ export const SessionActionBar = ({
   onNext,
   onFinish,
   finishLabel,
+  finishShortLabel,
   isFlagged = false,
   onFlagToggle,
   onValidate,
@@ -88,7 +91,9 @@ export const SessionActionBar = ({
         className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-md:h-11 max-md:min-w-0 max-md:flex-1 md:min-w-44"
       >
         {onValidate ? (
-          "Valider ma réponse"
+          <>
+            Valider<span className="max-md:sr-only"> ma réponse</span>
+          </>
         ) : (
           <>
             Suivante
@@ -103,7 +108,14 @@ export const SessionActionBar = ({
         data-testid="btn-finish"
         className="max-md:h-11 md:ml-auto"
       >
-        {finishLabel}
+        {finishShortLabel ? (
+          <>
+            <span className="max-md:hidden">{finishLabel}</span>
+            <span className="md:hidden">{finishShortLabel}</span>
+          </>
+        ) : (
+          finishLabel
+        )}
       </Button>
     </footer>
   )

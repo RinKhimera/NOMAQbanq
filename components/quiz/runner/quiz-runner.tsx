@@ -5,7 +5,7 @@ import {
   FlaskConical,
   WifiOff,
 } from "lucide-react"
-import { type ReactNode, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Calculator } from "@/components/quiz/calculator"
 import { LabValues } from "@/components/quiz/lab-values"
 import { passationCells } from "@/components/quiz/navigator/cells"
@@ -72,6 +72,7 @@ function QuizRunnerInner({
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false)
   const online = useOnline()
   const calculatorButtonRef = useRef<HTMLButtonElement>(null)
+  const questionPaneRef = useRef<HTMLElement>(null)
   const [isResuming, setIsResuming] = useState(false)
   const [isConfirming, setIsConfirming] = useState(false)
 
@@ -84,6 +85,13 @@ function QuizRunnerInner({
     mode,
     callbacks,
   })
+
+  // La question défile dans sa propre zone, pas dans la fenêtre : sans cette
+  // remise en haut, quitter une longue correction afficherait la question
+  // suivante à mi-hauteur.
+  useEffect(() => {
+    if (questionPaneRef.current) questionPaneRef.current.scrollTop = 0
+  }, [session.currentIndex])
 
   const isExam = mode.kind === "exam"
   const tutor = mode.feedback === "immediate"
@@ -166,6 +174,7 @@ function QuizRunnerInner({
     currentIndex: session.currentIndex,
     columns: isExam ? 8 : 5,
     kind: "passation",
+    showCount: false,
   } as const
 
   // Pendant une pause repos, seuls l'en-tête et l'overlay sont rendus : aucun
@@ -267,7 +276,14 @@ function QuizRunnerInner({
               />
             </aside>
 
-            <main className="min-w-0 flex-1 overflow-y-auto">
+            {/* Focalisable : les touches de défilement n'agissent que sur la
+                zone qui a le focus, et il part dans la barre d'actions. */}
+            <main
+              ref={questionPaneRef}
+              tabIndex={0}
+              aria-label="Question"
+              className="focus-ring min-w-0 flex-1 overflow-y-auto"
+            >
               <div className="mx-auto flex w-full max-w-215 flex-col gap-3 px-4 pt-4 pb-8 sm:px-6 md:pt-6">
                 {!online && (
                   <Alert
@@ -333,6 +349,7 @@ function QuizRunnerInner({
               onNext={session.goNext}
               onFinish={session.requestFinish}
               finishLabel={isExam ? "Soumettre" : "Terminer la série"}
+              finishShortLabel={isExam ? undefined : "Terminer"}
               isFlagged={session.flagged.has(currentQuestion._id)}
               onFlagToggle={session.toggleFlag}
               onValidate={

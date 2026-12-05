@@ -150,6 +150,23 @@ describe("QuizRunner", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument()
   })
 
+  it("changer de question ramène la zone de la question en haut", () => {
+    render(
+      <QuizRunner
+        questions={questions}
+        initialAnswers={{}}
+        mode={mode()}
+        callbacks={callbacks()}
+      />,
+    )
+
+    const pane = screen.getByRole("main", { name: "Question" })
+    pane.scrollTop = 240
+    fireEvent.click(screen.getByTestId("btn-next"))
+    expect(screen.getByText("Vignette q2")).toBeInTheDocument()
+    expect(pane.scrollTop).toBe(0)
+  })
+
   it("les compteurs suivent les réponses et les marques", async () => {
     render(
       <QuizRunner

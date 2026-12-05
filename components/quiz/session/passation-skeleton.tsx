@@ -7,10 +7,14 @@ import { SkeletonText } from "@/components/ui/skeleton-patterns"
  */
 export const PassationSkeleton = ({ label }: { label: string }) => (
   <output aria-label={label} className="flex h-dvh flex-col">
-    <div className="border-line bg-surface flex h-14 shrink-0 items-center justify-between gap-4 border-b px-5">
+    <div className="border-line bg-surface flex h-14 shrink-0 items-center justify-between gap-4 px-5 lg:border-b">
       <Skeleton className="h-4 w-48" />
       <Skeleton className="h-3.5 w-24" />
       <Skeleton className="h-8 w-28 rounded-md" />
+    </div>
+    <div className="border-line bg-surface flex shrink-0 items-center justify-between border-b px-3 pb-2 lg:hidden">
+      <Skeleton className="h-8 w-28 rounded-md max-md:h-11" />
+      <Skeleton className="h-8 w-20 rounded-md max-md:h-11" />
     </div>
     <div className="flex min-h-0 flex-1">
       <div className="bg-surface border-line hidden w-75 shrink-0 flex-col gap-5 border-r p-5 lg:flex">

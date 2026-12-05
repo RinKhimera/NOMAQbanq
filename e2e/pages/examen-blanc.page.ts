@@ -112,7 +112,6 @@ export class ExamenBlancPage extends BasePage {
   }
 
   async submitExam() {
-    // Use header finish button (visible on any question, not just last)
     await this.page.getByTestId("btn-finish").click()
 
     await expect(this.page.getByText("Soumettre l'examen ?")).toBeVisible()

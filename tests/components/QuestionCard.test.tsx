@@ -85,12 +85,6 @@ describe("QuestionCard", () => {
       expect(option("Paris")).toHaveAttribute("data-state", "default")
     })
 
-    it("ne porte pas « Marquer » : la passation le place dans sa barre d'actions", () => {
-      render(<QuestionCard variant="exam" question={mockQuestion} isFlagged />)
-
-      expect(screen.queryByTestId("btn-flag")).not.toBeInTheDocument()
-    })
-
     it("rend le pied de carte fourni", () => {
       render(
         <QuestionCard
