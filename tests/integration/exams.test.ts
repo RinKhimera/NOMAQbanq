@@ -173,6 +173,8 @@ beforeAll(async () => {
       options: ["A", "B", "C", "D"],
       objectiveId: TEST_OBJECTIVE_ID,
       domain: "EXAM",
+      careDimension: "chronic" as const,
+      physicianActivity: "communication" as const,
     })),
   )
   await db.insert(questionExplanations).values(
@@ -776,6 +778,8 @@ describe("Anti-triche : chevauchement training / examen OUVERT", () => {
     const q0 = r.questions.find((q) => q._id === examQIds[0])
     expect(q0).toBeDefined()
     expect(q0?.correctAnswer).toBeUndefined()
+    expect(q0).not.toHaveProperty("careDimension")
+    expect(q0).not.toHaveProperty("physicianActivity")
 
     const a0 = r.participant.answers.find((a) => a.questionId === examQIds[0])
     expect(a0?.selectedAnswer).toBe("A")
@@ -788,7 +792,11 @@ describe("Anti-triche : chevauchement training / examen OUVERT", () => {
     expect(r && "participant" in r).toBe(true)
     if (!r || "error" in r) return
 
-    expect(r.questions.find((q) => q._id === qIds[10])?.correctAnswer).toBe("A")
+    expect(r.questions.find((q) => q._id === qIds[10])).toMatchObject({
+      correctAnswer: "A",
+      careDimension: "chronic",
+      physicianActivity: "communication",
+    })
     expect(
       r.participant.answers.find((a) => a.questionId === qIds[10])?.isCorrect,
     ).toBe(true)

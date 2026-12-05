@@ -59,11 +59,14 @@ const isTyping = (target: EventTarget | null) =>
     "input, textarea, select, [contenteditable], [role=listbox], [role=combobox]",
   )
 
-// Entrée sur un lien ou un bouton l'active ; les cartes de classement
-// (`aria-pressed`) gardent le focus après un clic et ne doivent pas retenir
-// la touche.
-const isActivable = (target: EventTarget | null) =>
-  target instanceof Element && !!target.closest("a, button:not([aria-pressed])")
+const isLink = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest("a")
+
+// Touche physique de la rangée du haut ou du pavé : sur un clavier AZERTY, la
+// rangée du haut ne donne un chiffre qu'avec Maj.
+const DIGIT_CODE = /^(?:Digit|Numpad)([1-4])$/
+const digitOf = (e: KeyboardEvent) =>
+  Number(DIGIT_CODE.exec(e.code)?.[1] ?? e.key)
 
 export function ClassifyClient({
   queue,
@@ -161,7 +164,7 @@ export function ClassifyClient({
   const onKey = (e: KeyboardEvent) => {
     if (!selected || saving) return
     if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
-    const digit = Number(e.key)
+    const digit = digitOf(e)
     if (digit >= 1 && digit <= 4) {
       setChoice(
         selected.careDimension
@@ -174,7 +177,11 @@ export function ClassifyClient({
           ? { ...selected, physicianActivity: "" }
           : { ...selected, careDimension: "" },
       )
-    } else if (e.key === "Enter" && !isActivable(e.target)) {
+    } else if (e.key === "Enter") {
+      // Un classement complet s'enregistre où que soit resté le focus (carte
+      // cliquée, « Passer ») ; incomplet, Entrée garde son rôle sur l'élément
+      // focalisé, dont cocher une carte atteinte au clavier.
+      if (!complete || isLink(e.target)) return
       void save()
     } else if (e.key.toLowerCase() === "s") {
       skip()
@@ -269,13 +276,23 @@ export function ClassifyClient({
                 images: current.images,
               }}
             />
-            <Link
-              href={adminQuestionHref(current.id)}
-              prefetch={false}
-              className="focus-ring text-accent-ink self-start rounded-xs text-[0.8125rem] hover:underline hover:underline-offset-3"
-            >
-              Ouvrir la fiche de la question
-            </Link>
+            {current.deleted ? (
+              <p
+                data-testid="classify-deleted"
+                className="text-ink-3 text-[0.8125rem]"
+              >
+                Supprimée de la banque, encore dans un examen : son classement
+                compte pour le rendement de cet examen.
+              </p>
+            ) : (
+              <Link
+                href={adminQuestionHref(current.id)}
+                prefetch={false}
+                className="focus-ring text-accent-ink self-start rounded-xs text-[0.8125rem] hover:underline hover:underline-offset-3"
+              >
+                Ouvrir la fiche de la question
+              </Link>
+            )}
           </div>
 
           <div className="bg-surface border-line shadow-1 flex min-w-0 flex-col gap-5 rounded-lg border p-5 max-md:p-4">

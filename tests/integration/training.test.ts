@@ -95,6 +95,8 @@ beforeAll(async () => {
       options: ["A", "B", "C", "D"],
       objectiveId,
       domain: DOMAIN,
+      careDimension: "psychosocial" as const,
+      physicianActivity: "professional" as const,
     })),
   )
   await db.insert(questionExplanations).values(
@@ -222,7 +224,11 @@ describe("parcours complet", () => {
     if (!results || "error" in results) return
     expect(results.session.score).toBe(20)
     const q0 = results.questions.find((q) => q._id === questionIds[0])
-    expect(q0?.correctAnswer).toBe("A")
+    expect(q0).toMatchObject({
+      correctAnswer: "A",
+      careDimension: "psychosocial",
+      physicianActivity: "professional",
+    })
     expect(q0?.explanation).toContain("Explication")
     expect(results.answers[questionIds[0]]?.isCorrect).toBe(true)
 

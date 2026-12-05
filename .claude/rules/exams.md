@@ -259,16 +259,20 @@ colonne)` dans le WHERE des canaux de
   Postgres reprennent. Les colonnes sont nullables (question à classer) ;
   `createQuestion` et `updateQuestion` exigent les deux valeurs,
   `classifyQuestion` n'écrit qu'elles : sans verrou (la dernière écriture
-  gagne), permise sur une question figée, sans effet sur la clé confirmée.
+  gagne), permise sur une question figée, sans effet sur la clé confirmée ni
+  sur la date de modification.
   « À classer » a une forme SQL, `unclassifiedSql` (onglet, compteur, export,
   file `getClassificationQueue`), et une forme TS, `isClassified`. La file et
   `classifyQuestion` couvrent aussi une question supprimée qu'un examen
   contient encore (`classifiableSql`) : sans elle, le rendement de cet examen
   ne s'afficherait jamais. L'onglet de la liste ne montre que la banque. Le
-  classement n'atteint les composants qu'en correction : `toQuizQuestion` ne
-  le porte pas à `level: null` ; le select de passation d'un examen ne le lit
-  pas, celui d'une série le lit et le pont l'écarte (filet :
-  `passation-anti-cheat.test.ts`). Le rendement d'un examen est
+  classement suit la clé : `toQuizQuestion` ne le porte ni à `level: null`,
+  ni quand le verrou retient la clé (l'activité du médecin écarte à elle seule
+  des choix) ; le select de passation d'un examen ne le lit pas, celui d'une
+  série le lit et le pont l'écarte (filet : `passation-anti-cheat.test.ts`).
+  Conséquence : tant qu'un examen ouvert retient une question, le rendement
+  par dimension et par activité d'un examen clos qui la partage ne s'affiche
+  pas pour ce lecteur. Le rendement d'un examen est
   `examPerformance` : `null` dès qu'une question de l'examen est à classer,
   réponses à correction différée hors numérateur et dénominateur, pourcentage
   au plancher, `percent: null` sans question corrigeable.

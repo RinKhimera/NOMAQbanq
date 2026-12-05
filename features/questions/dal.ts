@@ -873,6 +873,8 @@ export type ClassificationQueueItem = {
   /** Un seul des deux classements peut déjà être posé. */
   careDimension: CareDimension | null
   physicianActivity: PhysicianActivity | null
+  /** Supprimée de la banque, encore dans un examen : elle n'a plus de fiche. */
+  deleted: boolean
 }
 
 export type ClassificationQueue = {
@@ -927,6 +929,7 @@ export const getClassificationQueue = async ({
         objectifCMC: cmcObjectives.label,
         careDimension: questions.careDimension,
         physicianActivity: questions.physicianActivity,
+        deleted: sql<boolean>`${questions.deletedAt} is not null`,
       })
       .from(questions)
       .innerJoin(cmcObjectives, eq(cmcObjectives.id, questions.objectiveId))

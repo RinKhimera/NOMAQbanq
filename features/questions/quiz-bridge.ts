@@ -23,8 +23,9 @@ export type StatementRow = {
 }
 
 /**
- * La correction porte aussi le classement du CMC, quand la ligne le fournit :
- * il ne dit rien de la clé, mais ne paraît jamais pendant une passation.
+ * La correction porte aussi le classement du CMC, quand la ligne le fournit.
+ * Il suit la clé : absent pendant une passation, absent quand le verrou la
+ * retient, car l'activité du médecin écarte à elle seule des choix.
  */
 export type CorrectionRow = Classification & {
   correctAnswer: string
@@ -65,6 +66,12 @@ export function toQuizQuestion(
     images,
   }
   if (level === null || row.correctAnswer === undefined) return statement
+  const revealed = lock.reveal(
+    row.questionId,
+    { ...row, correctAnswer: row.correctAnswer },
+    level,
+  )
+  if (revealed.keyWithheld) return { ...statement, ...revealed }
   return {
     ...statement,
     ...(row.careDimension !== undefined && {
@@ -73,11 +80,7 @@ export function toQuizQuestion(
     ...(row.physicianActivity !== undefined && {
       physicianActivity: row.physicianActivity,
     }),
-    ...lock.reveal(
-      row.questionId,
-      { ...row, correctAnswer: row.correctAnswer },
-      level,
-    ),
+    ...revealed,
   }
 }
 

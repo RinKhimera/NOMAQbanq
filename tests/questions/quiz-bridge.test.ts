@@ -75,17 +75,22 @@ describe("QuizBridge — classement du CMC", () => {
     expect(q).not.toHaveProperty("physicianActivity")
   })
 
-  it("en correction : le classement accompagne la question, clé retenue comprise", () => {
+  it("en correction : le classement accompagne la question", () => {
     expect(
       toQuizQuestion(classified, [], AnswerKeyLock.none(), "key"),
     ).toMatchObject({ careDimension: "acute", physicianActivity: "management" })
-    expect(
-      toQuizQuestion(classified, [], AnswerKeyLock.fromIds(["q1"]), "key"),
-    ).toMatchObject({
-      keyWithheld: true,
-      careDimension: "acute",
-      physicianActivity: "management",
-    })
+  })
+
+  it("clé retenue : ni dimension ni activité, l'activité du médecin écarterait des choix", () => {
+    const q = toQuizQuestion(
+      classified,
+      [],
+      AnswerKeyLock.fromIds(["q1"]),
+      "key",
+    )
+    expect(q).toMatchObject({ keyWithheld: true })
+    expect(q).not.toHaveProperty("careDimension")
+    expect(q).not.toHaveProperty("physicianActivity")
   })
 
   it("une question à classer garde ses valeurs nulles", () => {

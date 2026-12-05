@@ -449,8 +449,8 @@ export const updateQuestion = async (
 /**
  * [Admin] Classe une question : dimension des soins et activité du médecin.
  * Le classement n'est ni l'énoncé, ni les choix, ni la clé : une question
- * figée se classe, et la clé confirmée reste. Sans verrou : deux admins sur la
- * même question, la dernière écriture gagne.
+ * figée se classe, la clé confirmée reste et la date de modification aussi.
+ * Sans verrou : deux admins sur la même question, la dernière écriture gagne.
  */
 export const classifyQuestion = async (
   input: ClassifyQuestionInput,
@@ -466,7 +466,11 @@ export const classifyQuestion = async (
   try {
     const updated = await db
       .update(questions)
-      .set({ careDimension, physicianActivity })
+      .set({
+        careDimension,
+        physicianActivity,
+        updatedAt: sql`${questions.updatedAt}`,
+      })
       .where(and(eq(questions.id, id), classifiableSql))
       .returning({ id: questions.id })
     if (updated.length === 0) return fail("Question introuvable")

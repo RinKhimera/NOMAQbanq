@@ -139,9 +139,12 @@ describe("QuestionsClient", () => {
     )
   })
 
-  it("le bandeau de classement ne paraît pas sur les autres onglets", () => {
+  it("le bandeau de classement ne paraît pas sur les autres onglets, l'entrée vers l'écran de classement reste", () => {
     renderList()
     expect(screen.queryByTestId("unclassified-banner")).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("link", { name: "Classer les questions" }),
+    ).toHaveAttribute("href", "/admin/questions/classer")
   })
 
   it("chaque ligne dit son classement, ou ce qui reste à classer", () => {

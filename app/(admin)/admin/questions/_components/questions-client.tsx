@@ -431,6 +431,11 @@ export const QuestionsClient = ({
             <Button asChild variant="outline">
               <Link href={OBJECTIVES_HREF}>Objectifs du CMC</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href={questionClassifyHref(state.domain)}>
+                Classer les questions
+              </Link>
+            </Button>
             <ExportQuestionsButton
               selection={toQuestionFilters(state)}
               questionCount={list.total}

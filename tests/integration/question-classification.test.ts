@@ -237,6 +237,24 @@ describe("classifyQuestion", () => {
       .where(eq(questions.id, id))
     expect(row.at).toEqual(confirmedAt)
   })
+
+  it("garde la date de modification : la question n'a pas changé", async () => {
+    const id = await seed({ label: "datée", domain: "Autres" })
+    const updatedAt = new Date("2026-02-03T04:05:06Z")
+    await db.update(questions).set({ updatedAt }).where(eq(questions.id, id))
+    expect(
+      await classifyQuestion({
+        id,
+        careDimension: "acute",
+        physicianActivity: "management",
+      }),
+    ).toEqual({ success: true })
+    const [row] = await db
+      .select({ updatedAt: questions.updatedAt })
+      .from(questions)
+      .where(eq(questions.id, id))
+    expect(row.updatedAt).toEqual(updatedAt)
+  })
 })
 
 describe("liste des questions : classement", () => {
@@ -368,7 +386,7 @@ describe("file des questions à classer", () => {
       .where(inArray(questions.id, [kept, gone]))
 
     const queue = await getClassificationQueue({ domain })
-    expect(queue.items.map((q) => q.id)).toEqual([kept])
+    expect(queue.items.map((q) => [q.id, q.deleted])).toEqual([[kept, true]])
     expect(queue.remaining).toBe(1)
     expect(queue.progress).toEqual({ classified: 0, total: 1 })
 

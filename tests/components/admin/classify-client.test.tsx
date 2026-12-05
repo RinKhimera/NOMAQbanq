@@ -38,6 +38,7 @@ const item = (
   images: [],
   careDimension: null,
   physicianActivity: null,
+  deleted: false,
   ...over,
 })
 
@@ -193,12 +194,49 @@ describe("ClassifyClient", () => {
     expect(shown()).toBe("Énoncé q3")
   })
 
-  it("Entrée sur un autre bouton l'active, sans enregistrer", () => {
+  it("classement complet : Entrée enregistre, le focus fût-il resté sur « Passer »", async () => {
+    classifyQuestion.mockResolvedValue({ success: true })
+    open(queue([item("q1"), item("q2")]))
+    press("1")
+    press("1")
+    const skip = screen.getByTestId("btn-classify-skip")
+    expect(fireEvent.keyDown(skip, { key: "Enter" })).toBe(false)
+    await waitFor(() => expect(shown()).toBe("Énoncé q2"))
+    expect(classifyQuestion).toHaveBeenCalledTimes(1)
+  })
+
+  it("classement incomplet : Entrée garde son rôle sur l'élément focalisé", () => {
+    open(queue([item("q1")]))
+    const card = screen.getByTestId("care-dimension-acute")
+    expect(fireEvent.keyDown(card, { key: "Enter" })).toBe(true)
+    expect(classifyQuestion).not.toHaveBeenCalled()
+  })
+
+  it("Entrée sur un lien le suit, sans enregistrer", () => {
     open(queue([item("q1")]))
     press("1")
     press("1")
-    fireEvent.keyDown(screen.getByTestId("btn-classify-skip"), { key: "Enter" })
+    const link = screen.getByRole("link", { name: /Ouvrir la fiche/ })
+    expect(fireEvent.keyDown(link, { key: "Enter" })).toBe(true)
     expect(classifyQuestion).not.toHaveBeenCalled()
+  })
+
+  it("lit la touche physique : la rangée du haut d'un clavier AZERTY classe sans Maj", () => {
+    open(queue([item("q1")]))
+    fireEvent.keyDown(document.body, { key: "é", code: "Digit2" })
+    expect(pressed("care-dimension-acute")).toBe("true")
+    fireEvent.keyDown(document.body, { key: "End", code: "Numpad1" })
+    expect(pressed("physician-activity-assessment")).toBe("true")
+  })
+
+  it("question supprimée encore en examen : le dit, sans lien vers une fiche qui n'existe plus", () => {
+    open(queue([item("q1", { deleted: true })]))
+    expect(screen.getByTestId("classify-deleted")).toHaveTextContent(
+      /Supprimée de la banque, encore dans un examen/,
+    )
+    expect(
+      screen.queryByRole("link", { name: /Ouvrir la fiche/ }),
+    ).not.toBeInTheDocument()
   })
 
   it("une touche tapée dans un champ ne classe rien", () => {
