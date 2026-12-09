@@ -46,10 +46,28 @@ export const SuspendExamDialog = ({
 )
 
 /**
+ * Forme comparée de la saisie de confirmation : celle de la recherche, plus la
+ * typographie qu'un clavier ne tape pas (tirets longs, apostrophe courbe,
+ * « œ »), pour qu'un titre se retape sans copier-coller.
+ */
+const confirmationKey = (text: string) =>
+  foldForSearch(
+    text
+      .toLowerCase()
+      .replace(/[‐‑‒–—―−]/g, "-")
+      .replace(/[’‘ʼ]/g, "'")
+      .replace(/œ/g, "oe"),
+  )
+
+const confirmsTitle = (input: string, title: string) => {
+  const key = confirmationKey(input)
+  return key !== "" && key === confirmationKey(title)
+}
+
+/**
  * Suppression définitive. Avec des participations, le titre de l'examen se
- * saisit pour confirmer (casse, accents et espaces superflus ignorés), et la
- * suspension est proposée à la place pour un examen ouvert qui ne l'est pas
- * déjà.
+ * saisit pour confirmer (`confirmsTitle`), et la suspension est proposée à la
+ * place pour un examen ouvert qui ne l'est pas déjà.
  */
 export const DeleteExamDialog = ({
   exam,
@@ -106,9 +124,7 @@ export const DeleteExamDialog = ({
         </>
       }
       pendingLabel="Suppression…"
-      confirmDisabled={
-        guarded && foldForSearch(confirmation) !== foldForSearch(exam.title)
-      }
+      confirmDisabled={guarded && !confirmsTitle(confirmation, exam.title)}
       confirmTestId="btn-delete-exam-confirm"
       onConfirm={remove}
     >

@@ -286,10 +286,10 @@ describe("DeleteExamDialog", () => {
     expect(confirm).toBeEnabled()
   })
 
-  it("compare le titre sans la casse, les accents ni les espaces superflus", async () => {
+  const renderTitled = (title: string) => {
     render(
       <DeleteExamDialog
-        exam={exam({ title: "Examen blanc – Été" })}
+        exam={exam({ title })}
         participations={1}
         suspendable={false}
         open
@@ -297,13 +297,38 @@ describe("DeleteExamDialog", () => {
         onSuspendInstead={vi.fn()}
       />,
     )
-    const user = userEvent.setup()
+    return {
+      user: userEvent.setup(),
+      input: screen.getByTestId("delete-exam-confirm-input"),
+      confirm: screen.getByTestId("btn-delete-exam-confirm"),
+    }
+  }
 
-    await user.type(
-      screen.getByTestId("delete-exam-confirm-input"),
-      "  examen  BLANC – ete ",
+  it("compare le titre sans la casse, les accents ni les espaces superflus", async () => {
+    const { user, input, confirm } = renderTitled("Examen blanc – Été")
+
+    await user.type(input, "  examen  BLANC – ete ")
+    expect(confirm).toBeEnabled()
+  })
+
+  it("accepte la ponctuation du clavier pour les tirets, apostrophes et « œ » du titre", async () => {
+    const { user, input, confirm } = renderTitled(
+      "Examen blanc – Œsophage d’automne",
     )
-    expect(screen.getByTestId("btn-delete-exam-confirm")).toBeEnabled()
+
+    await user.type(input, "examen blanc - oesophage d'automne")
+    expect(confirm).toBeEnabled()
+
+    await user.type(input, " 2")
+    expect(confirm).toBeDisabled()
+  })
+
+  it("refuse une saisie vide, même pour un titre qui s'y réduit", async () => {
+    const { user, input, confirm } = renderTitled("^")
+    expect(confirm).toBeDisabled()
+
+    await user.type(input, " ")
+    expect(confirm).toBeDisabled()
   })
 
   it("propose la suspension à la place d'un examen suspendable", async () => {
