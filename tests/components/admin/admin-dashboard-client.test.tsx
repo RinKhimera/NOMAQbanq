@@ -133,6 +133,20 @@ describe("AdminDashboardClient", () => {
     expect(screen.getByText(/XAF à part : 50\s000/)).toBeInTheDocument()
   })
 
+  it("cartes dans l'ordre de lecture d'une seule colonne, le fil sur deux rangées", () => {
+    renderDashboard()
+
+    const titles = screen.getAllByRole("heading", { level: 2 })
+    expect(titles.map((t) => t.textContent)).toEqual([
+      "Revenus quotidiens",
+      "Dernières actions",
+      "Questions par domaine",
+      "Actions rapides",
+      "Alertes",
+    ])
+    expect(titles[1].closest("section")).toHaveClass("lg:row-span-2")
+  })
+
   it("questions par domaine : les 8 plus fournis, du plus grand au plus petit", () => {
     renderDashboard()
 

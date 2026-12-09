@@ -79,9 +79,19 @@ const Line = ({ activity }: { activity: AdminActivity }) => {
 }
 
 /** Dernières actions sur la plateforme : inscriptions, paiements, examens. */
-export function ActivityFeed({ activities }: { activities: AdminActivity[] }) {
+export function ActivityFeed({
+  activities,
+  className,
+}: {
+  activities: AdminActivity[]
+  className?: string
+}) {
   return (
-    <DashboardPanel eyebrow="Activité" title="Dernières actions">
+    <DashboardPanel
+      eyebrow="Activité"
+      title="Dernières actions"
+      className={className}
+    >
       {activities.length === 0 ? (
         <EmptyState
           size="compact"
