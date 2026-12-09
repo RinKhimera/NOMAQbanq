@@ -262,20 +262,48 @@ describe("DeleteExamDialog", () => {
     expect(push).toHaveBeenCalledWith("/admin/examens")
   })
 
-  it("avec participations, exige l'identifiant de l'examen", async () => {
+  it("avec participations, exige le titre de l'examen, mis en valeur", async () => {
     const { user } = renderDialog(3)
 
     expect(
       screen.getByText("3 participations seront effacées"),
     ).toBeInTheDocument()
+    expect(screen.getByTestId("delete-exam-confirm-title")).toHaveTextContent(
+      "« Examen blanc 27 »",
+    )
     const confirm = screen.getByTestId("btn-delete-exam-confirm")
     expect(confirm).toBeDisabled()
 
-    await user.type(screen.getByTestId("delete-exam-confirm-input"), "exam-")
+    const input = screen.getByTestId("delete-exam-confirm-input")
+    await user.type(input, "exam-1")
     expect(confirm).toBeDisabled()
 
-    await user.type(screen.getByTestId("delete-exam-confirm-input"), "1")
+    await user.clear(input)
+    await user.type(input, "Examen blanc 2")
+    expect(confirm).toBeDisabled()
+
+    await user.type(input, "7")
     expect(confirm).toBeEnabled()
+  })
+
+  it("compare le titre sans la casse, les accents ni les espaces superflus", async () => {
+    render(
+      <DeleteExamDialog
+        exam={exam({ title: "Examen blanc – Été" })}
+        participations={1}
+        suspendable={false}
+        open
+        onOpenChange={vi.fn()}
+        onSuspendInstead={vi.fn()}
+      />,
+    )
+    const user = userEvent.setup()
+
+    await user.type(
+      screen.getByTestId("delete-exam-confirm-input"),
+      "  examen  BLANC – ete ",
+    )
+    expect(screen.getByTestId("btn-delete-exam-confirm")).toBeEnabled()
   })
 
   it("propose la suspension à la place d'un examen suspendable", async () => {

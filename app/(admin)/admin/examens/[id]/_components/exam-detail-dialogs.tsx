@@ -13,6 +13,7 @@ import { EXAMS_HREF } from "@/constants/exam-routes"
 import { deleteExam } from "@/features/exams/actions"
 import { NBSP } from "@/lib/format"
 import { callAction } from "@/lib/safe-action"
+import { foldForSearch } from "@/lib/search"
 import { type DetailExam, SUSPENSION_EFFECT } from "./exam-detail-model"
 
 export const SuspendExamDialog = ({
@@ -45,9 +46,10 @@ export const SuspendExamDialog = ({
 )
 
 /**
- * Suppression définitive. Avec des participations, l'identifiant de l'examen
- * se saisit pour confirmer, et la suspension est proposée à la place pour un
- * examen ouvert qui ne l'est pas déjà.
+ * Suppression définitive. Avec des participations, le titre de l'examen se
+ * saisit pour confirmer (casse, accents et espaces superflus ignorés), et la
+ * suspension est proposée à la place pour un examen ouvert qui ne l'est pas
+ * déjà.
  */
 export const DeleteExamDialog = ({
   exam,
@@ -104,7 +106,9 @@ export const DeleteExamDialog = ({
         </>
       }
       pendingLabel="Suppression…"
-      confirmDisabled={guarded && confirmation.trim() !== exam.id}
+      confirmDisabled={
+        guarded && foldForSearch(confirmation) !== foldForSearch(exam.title)
+      }
       confirmTestId="btn-delete-exam-confirm"
       onConfirm={remove}
     >
@@ -141,11 +145,18 @@ export const DeleteExamDialog = ({
             </div>
           )}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="delete-exam-confirm" className="text-ink text-sm">
+            <label htmlFor="delete-exam-confirm" className="text-ink-2 text-sm">
               Saisissez{" "}
-              <span className="text-ink font-mono break-all select-all">
-                {exam.id}
-              </span>{" "}
+              <strong
+                data-testid="delete-exam-confirm-title"
+                className="text-ink font-semibold wrap-break-word"
+              >
+                «{NBSP}
+                {/* Sélection limitée au titre : un copier-coller n'emporte pas
+                    les guillemets, que la comparaison ne retire pas. */}
+                <span className="select-all">{exam.title}</span>
+                {NBSP}»
+              </strong>{" "}
               pour confirmer
             </label>
             <Input
