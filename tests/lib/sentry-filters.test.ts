@@ -2,7 +2,9 @@ import { defaultStackParser } from "@sentry/browser"
 import type { ErrorEvent, EventHint } from "@sentry/nextjs"
 import { describe, expect, it } from "vitest"
 import {
+  isHeadlessRuntimeError,
   isHostBridgeRejection,
+  isInjectedScriptRejection,
   isThirdPartyFetchRejection,
   isThirdPartyRsCrash,
 } from "@/lib/sentry-filters"
@@ -204,5 +206,113 @@ describe("isHostBridgeRejection", () => {
 
   it("laisse passer un événement sans exception", () => {
     expect(isHostBridgeRejection({} as ErrorEvent)).toBe(false)
+  })
+})
+
+const parsedEvent = (
+  stack: string,
+  mechanism: { type: string; handled: boolean } = {
+    type: "auto.browser.global_handlers.onunhandledrejection",
+    handled: false,
+  },
+): ErrorEvent =>
+  ({
+    exception: {
+      values: [
+        {
+          type: "TypeError",
+          value: "done.map is not a function",
+          mechanism,
+          stacktrace: { frames: defaultStackParser(stack) },
+        },
+      ],
+    },
+  }) as ErrorEvent
+
+const CONSOLE_STACK = "TypeError: x\n    at <anonymous>:4:263"
+const EVAL_STACK =
+  "TypeError: x\n    at eval (eval at <anonymous> (:1:1), <anonymous>:1:417)\n    at <anonymous>:1:443"
+const OBSCURA_STACK =
+  "TypeError: x\n    at k7 (https://nomaqbanq.ca/_next/static/chunks/a.js:32:188739)\n    at <obscura:bootstrap>:346:75\n    at ext:core/01_core.js:294:9"
+const REACT_REMOVE_CHILD_STACK =
+  "NotFoundError: x\n    at commitDeletionEffectsOnFiber (https://nomaqbanq.ca/_next/static/chunks/react-dom.js:1:10298)"
+
+describe("isInjectedScriptRejection", () => {
+  it("droppe le rejet d'un script collé dans la console", () => {
+    expect(isInjectedScriptRejection(parsedEvent(CONSOLE_STACK))).toBe(true)
+  })
+
+  it("droppe le rejet d'un script évalué, dont l'origine n'a pas de fichier", () => {
+    expect(isInjectedScriptRejection(parsedEvent(EVAL_STACK))).toBe(true)
+  })
+
+  it("droppe un script injecté qui passe par une fonction native", () => {
+    const stack =
+      "TypeError: x\n    at <anonymous>:2:10\n    at Array.map (<anonymous>)\n    at <anonymous>:1:443"
+    expect(isInjectedScriptRejection(parsedEvent(stack))).toBe(true)
+  })
+
+  it.each([
+    "SyntaxError: x\n    at JSON.parse (<anonymous>)",
+    "TypeError: x\n    at Array.map (<anonymous>)\n    at new Promise (<anonymous>)",
+  ])(
+    "laisse passer une pile faite uniquement de fonctions natives (%s)",
+    (stack) => {
+      expect(isInjectedScriptRejection(parsedEvent(stack))).toBe(false)
+    },
+  )
+
+  it("laisse passer un rejet dont une frame est notre bundle", () => {
+    const stack =
+      "TypeError: x\n    at <anonymous>:4:263\n    at save (https://nomaqbanq.ca/_next/static/chunks/page.js:1:20)"
+    expect(isInjectedScriptRejection(parsedEvent(stack))).toBe(false)
+  })
+
+  it("laisse passer un rejet sans pile, où rien ne prouve l'origine", () => {
+    expect(isInjectedScriptRejection(parsedEvent("TypeError: x"))).toBe(false)
+  })
+
+  it("laisse passer la même pile capturée par un autre mécanisme", () => {
+    const event = parsedEvent(CONSOLE_STACK, {
+      type: "auto.browser.global_handlers.onerror",
+      handled: false,
+    })
+    expect(isInjectedScriptRejection(event)).toBe(false)
+  })
+
+  it("laisse passer un événement sans exception", () => {
+    expect(isInjectedScriptRejection({} as ErrorEvent)).toBe(false)
+  })
+})
+
+describe("isHeadlessRuntimeError", () => {
+  it("droppe l'erreur levée dans le navigateur sans interface Obscura", () => {
+    expect(isHeadlessRuntimeError(parsedEvent(OBSCURA_STACK))).toBe(true)
+  })
+
+  it("reconnaît une frame interne de Deno seule", () => {
+    const stack = "TypeError: x\n    at ext:core/01_core.js:294:9"
+    expect(isHeadlessRuntimeError(parsedEvent(stack))).toBe(true)
+  })
+
+  it("laisse passer une pile de notre bundle", () => {
+    const stack =
+      "TypeError: x\n    at save (https://nomaqbanq.ca/_next/static/chunks/ext:core.js:1:20)"
+    expect(isHeadlessRuntimeError(parsedEvent(stack))).toBe(false)
+  })
+
+  it("laisse passer un événement sans exception", () => {
+    expect(isHeadlessRuntimeError({} as ErrorEvent)).toBe(false)
+  })
+})
+
+describe("removeChild de React après un DOM réécrit par un tiers", () => {
+  it("n'est écarté par aucun des deux filtres", () => {
+    const event = parsedEvent(REACT_REMOVE_CHILD_STACK, {
+      type: "generic",
+      handled: true,
+    })
+    expect(isInjectedScriptRejection(event)).toBe(false)
+    expect(isHeadlessRuntimeError(event)).toBe(false)
   })
 })

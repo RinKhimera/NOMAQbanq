@@ -5,7 +5,9 @@ import * as Sentry from "@sentry/nextjs"
 import { installToSorted } from "@/lib/polyfills"
 import { SENTRY_DATA_COLLECTION } from "@/lib/sentry-data-collection"
 import {
+  isHeadlessRuntimeError,
   isHostBridgeRejection,
+  isInjectedScriptRejection,
   isThirdPartyFetchRejection,
   isThirdPartyRsCrash,
 } from "@/lib/sentry-filters"
@@ -50,7 +52,9 @@ Sentry.init({
   beforeSend(event, hint) {
     return isThirdPartyRsCrash(event, hint) ||
       isThirdPartyFetchRejection(event) ||
-      isHostBridgeRejection(event)
+      isHostBridgeRejection(event) ||
+      isInjectedScriptRejection(event) ||
+      isHeadlessRuntimeError(event)
       ? null
       : event
   },
