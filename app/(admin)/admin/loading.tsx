@@ -1,8 +1,26 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
-const panel = "bg-surface border-line flex flex-col gap-3 rounded-lg border p-5"
+const Panel = ({
+  className,
+  short = false,
+}: {
+  className?: string
+  short?: boolean
+}) => (
+  <div
+    className={cn(
+      "bg-surface border-line flex flex-col gap-3 rounded-lg border p-5",
+      className,
+    )}
+  >
+    <Skeleton className="h-3 w-1/4" />
+    <Skeleton className="h-5 w-1/2" />
+    <Skeleton className={short ? "h-24" : "h-40"} />
+  </div>
+)
 
-/** En-tête, bande de chiffres, deux rangées de panneaux. */
+/** En-tête, bande de chiffres, deux panneaux face au fil d'activité, puis une rangée de deux. */
 export default function Loading() {
   return (
     <output
@@ -21,17 +39,15 @@ export default function Loading() {
           </div>
         ))}
       </div>
-      {[0, 1].map((row) => (
-        <div key={row} className="grid gap-3 lg:grid-cols-2">
-          {[0, 1].map((k) => (
-            <div key={k} className={panel}>
-              <Skeleton className="h-3 w-1/4" />
-              <Skeleton className="h-5 w-1/2" />
-              <Skeleton className="h-40" />
-            </div>
-          ))}
-        </div>
-      ))}
+      <div className="grid gap-3 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+        <Panel />
+        <Panel className="lg:row-span-2" />
+        <Panel />
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Panel short />
+        <Panel short />
+      </div>
     </output>
   )
 }

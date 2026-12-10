@@ -97,6 +97,7 @@ export function ActivityFeed({
           size="compact"
           icons={[Inbox]}
           title="Aucune activité récente"
+          className="flex-1"
         />
       ) : (
         <ol>

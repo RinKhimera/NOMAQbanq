@@ -144,7 +144,24 @@ describe("AdminDashboardClient", () => {
       "Actions rapides",
       "Alertes",
     ])
-    expect(titles[1].closest("section")).toHaveClass("lg:row-span-2")
+
+    const [revenue, feed, bank, shortcuts, alerts] = titles.map((t) => {
+      const card = t.closest("section")
+      if (!card) throw new Error(`carte « ${t.textContent} » introuvable`)
+      return card
+    })
+    const main = revenue.parentElement
+    expect(feed.parentElement).toBe(main)
+    expect(bank.parentElement).toBe(main)
+    expect(main).toHaveClass("lg:grid-cols-2", "lg:grid-rows-[auto_1fr]")
+    expect(main).not.toHaveClass("items-start")
+    expect(feed).toHaveClass("lg:row-span-2")
+
+    const actions = shortcuts.parentElement
+    expect(actions).not.toBe(main)
+    expect(alerts.parentElement).toBe(actions)
+    expect(actions).toHaveClass("grid", "lg:grid-cols-2")
+    expect(actions).not.toHaveClass("items-start")
   })
 
   it("questions par domaine : les 8 plus fournis, du plus grand au plus petit", () => {
