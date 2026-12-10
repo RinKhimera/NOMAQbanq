@@ -229,11 +229,15 @@ describe("rankOf", () => {
 })
 
 describe("DeleteExamDialog", () => {
-  const renderDialog = (participations: number, suspendable = true) => {
+  const renderDialog = (
+    participations: number,
+    suspendable = true,
+    title = exam().title,
+  ) => {
     const onSuspendInstead = vi.fn()
     render(
       <DeleteExamDialog
-        exam={exam()}
+        exam={exam({ title })}
         participations={participations}
         suspendable={suspendable}
         open
@@ -262,7 +266,7 @@ describe("DeleteExamDialog", () => {
     expect(push).toHaveBeenCalledWith("/admin/examens")
   })
 
-  it("avec participations, exige le titre de l'examen, mis en valeur", async () => {
+  it("avec participations, exige le titre de l'examen", async () => {
     const { user } = renderDialog(3)
 
     expect(
@@ -287,18 +291,9 @@ describe("DeleteExamDialog", () => {
   })
 
   const renderTitled = (title: string) => {
-    render(
-      <DeleteExamDialog
-        exam={exam({ title })}
-        participations={1}
-        suspendable={false}
-        open
-        onOpenChange={vi.fn()}
-        onSuspendInstead={vi.fn()}
-      />,
-    )
+    const { user } = renderDialog(1, false, title)
     return {
-      user: userEvent.setup(),
+      user,
       input: screen.getByTestId("delete-exam-confirm-input"),
       confirm: screen.getByTestId("btn-delete-exam-confirm"),
     }
@@ -324,6 +319,7 @@ describe("DeleteExamDialog", () => {
   })
 
   it("refuse une saisie vide, même pour un titre qui s'y réduit", async () => {
+    // « ^ » est un diacritique : la comparaison l'efface.
     const { user, input, confirm } = renderTitled("^")
     expect(confirm).toBeDisabled()
 

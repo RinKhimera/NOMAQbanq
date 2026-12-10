@@ -45,6 +45,9 @@ export const SuspendExamDialog = ({
   />
 )
 
+const DASHES = /[\u2010-\u2015\u2212]/g
+const APOSTROPHES = /[\u2018\u2019\u02bc]/g
+
 /**
  * Forme comparée de la saisie de confirmation : celle de la recherche, plus la
  * typographie qu'un clavier ne tape pas (tirets longs, apostrophe courbe,
@@ -52,11 +55,7 @@ export const SuspendExamDialog = ({
  */
 const confirmationKey = (text: string) =>
   foldForSearch(
-    text
-      .toLowerCase()
-      .replace(/[‐‑‒–—―−]/g, "-")
-      .replace(/[’‘ʼ]/g, "'")
-      .replace(/œ/g, "oe"),
+    text.replace(DASHES, "-").replace(APOSTROPHES, "'").replace(/œ/gi, "oe"),
   )
 
 const confirmsTitle = (input: string, title: string) => {
