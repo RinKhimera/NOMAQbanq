@@ -194,6 +194,29 @@ describe("ClassifyClient", () => {
     expect(shown()).toBe("Énoncé q3")
   })
 
+  it("une touche reçue dès l'affichage de la question suivante compte", async () => {
+    classifyQuestion.mockResolvedValue({ success: true })
+    open(queue([item("q1"), item("q2"), item("q3")]))
+    press("1")
+    press("1")
+    // Le rappel s'exécute juste après le commit, avant les effets passifs.
+    const observer = new MutationObserver(() => {
+      if (shown() !== "Énoncé q2") return
+      observer.disconnect()
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "s", bubbles: true }),
+      )
+    })
+    observer.observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    press("Enter")
+    await waitFor(() => expect(shown()).toBe("Énoncé q3"))
+    observer.disconnect()
+  })
+
   it("classement complet : Entrée enregistre, le focus fût-il resté sur « Passer »", async () => {
     classifyQuestion.mockResolvedValue({ success: true })
     open(queue([item("q1"), item("q2")]))

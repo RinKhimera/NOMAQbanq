@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useState, useTransition } from "react"
+import { useLayoutEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import {
   countLabel,
@@ -189,7 +189,9 @@ export function ClassifyClient({
     e.preventDefault()
   }
 
-  useEffect(() => {
+  // Avant la peinture : un effet passif laisserait, juste après un changement de
+  // question, l'écouteur de la précédente, qui ignore la touche.
+  useLayoutEffect(() => {
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   })
