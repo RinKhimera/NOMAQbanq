@@ -10,7 +10,7 @@ const Panel = ({
 }) => (
   <div
     className={cn(
-      "bg-surface border-line flex flex-col gap-3 rounded-lg border p-5",
+      "bg-surface border-line shadow-1 flex flex-col gap-4 rounded-lg border p-5 max-md:p-4",
       className,
     )}
   >
