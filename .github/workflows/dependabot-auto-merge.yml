@@ -1,9 +1,8 @@
 name: Dependabot auto-merge
 
-# pull_request_target (et non pull_request) : sur une PR de Dependabot, le
-# GITHUB_TOKEN d'un run `pull_request` est en lecture seule et ne peut pas
-# activer l'auto-merge. Aucun code de la PR n'est récupéré ni exécuté ici.
-on: pull_request_target
+# Sur une PR de Dependabot, le GITHUB_TOKEN est en lecture seule par défaut :
+# le bloc `permissions` ci-dessous l'élargit pour activer l'auto-merge.
+on: pull_request
 
 permissions:
   contents: write
@@ -12,7 +11,7 @@ permissions:
 jobs:
   auto-merge:
     name: Auto-merge outillage
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:

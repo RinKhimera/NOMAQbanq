@@ -111,6 +111,39 @@ describe("Sentry.init", () => {
     expect(beforeSend(ours, {})).toBe(ours)
   })
 
+  it("écarte côté client le rejet d'un script injecté et l'erreur d'un robot sans interface", async () => {
+    await import("@/instrumentation-client")
+
+    const { beforeSend } = init.mock.calls[0][0]
+    const rejection = (filenames: string[]) => ({
+      exception: {
+        values: [
+          {
+            type: "TypeError",
+            value: "done.map is not a function",
+            mechanism: {
+              type: "auto.browser.global_handlers.onunhandledrejection",
+              handled: false,
+            },
+            stacktrace: {
+              frames: filenames.map((filename) => ({ filename, lineno: 1 })),
+            },
+          },
+        ],
+      },
+    })
+    const ours = rejection(["app:///_next/static/chunks/a.js"])
+
+    expect(beforeSend(rejection(["<anonymous>"]), {})).toBeNull()
+    expect(
+      beforeSend(
+        rejection(["app:///_next/static/chunks/a.js", "<obscura:bootstrap>"]),
+        {},
+      ),
+    ).toBeNull()
+    expect(beforeSend(ours, {})).toBe(ours)
+  })
+
   it("pose le polyfill toSorted au chargement du client", async () => {
     const native = Object.getOwnPropertyDescriptor(Array.prototype, "toSorted")!
     delete (Array.prototype as { toSorted?: unknown }).toSorted
