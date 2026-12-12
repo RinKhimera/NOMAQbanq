@@ -229,11 +229,15 @@ describe("rankOf", () => {
 })
 
 describe("DeleteExamDialog", () => {
-  const renderDialog = (participations: number, suspendable = true) => {
+  const renderDialog = (
+    participations: number,
+    suspendable = true,
+    title = exam().title,
+  ) => {
     const onSuspendInstead = vi.fn()
     render(
       <DeleteExamDialog
-        exam={exam()}
+        exam={exam({ title })}
         participations={participations}
         suspendable={suspendable}
         open
@@ -262,20 +266,65 @@ describe("DeleteExamDialog", () => {
     expect(push).toHaveBeenCalledWith("/admin/examens")
   })
 
-  it("avec participations, exige l'identifiant de l'examen", async () => {
+  it("avec participations, exige le titre de l'examen", async () => {
     const { user } = renderDialog(3)
 
     expect(
       screen.getByText("3 participations seront effacées"),
     ).toBeInTheDocument()
+    expect(screen.getByTestId("delete-exam-confirm-title")).toHaveTextContent(
+      "« Examen blanc 27 »",
+    )
     const confirm = screen.getByTestId("btn-delete-exam-confirm")
     expect(confirm).toBeDisabled()
 
-    await user.type(screen.getByTestId("delete-exam-confirm-input"), "exam-")
+    const input = screen.getByTestId("delete-exam-confirm-input")
+    await user.type(input, "exam-1")
     expect(confirm).toBeDisabled()
 
-    await user.type(screen.getByTestId("delete-exam-confirm-input"), "1")
+    await user.clear(input)
+    await user.type(input, "Examen blanc 2")
+    expect(confirm).toBeDisabled()
+
+    await user.type(input, "7")
     expect(confirm).toBeEnabled()
+  })
+
+  const renderTitled = (title: string) => {
+    const { user } = renderDialog(1, false, title)
+    return {
+      user,
+      input: screen.getByTestId("delete-exam-confirm-input"),
+      confirm: screen.getByTestId("btn-delete-exam-confirm"),
+    }
+  }
+
+  it("compare le titre sans la casse, les accents ni les espaces superflus", async () => {
+    const { user, input, confirm } = renderTitled("Examen blanc – Été")
+
+    await user.type(input, "  examen  BLANC – ete ")
+    expect(confirm).toBeEnabled()
+  })
+
+  it("accepte la ponctuation du clavier pour les tirets, apostrophes et « œ » du titre", async () => {
+    const { user, input, confirm } = renderTitled(
+      "Examen blanc – Œsophage d’automne",
+    )
+
+    await user.type(input, "examen blanc - oesophage d'automne")
+    expect(confirm).toBeEnabled()
+
+    await user.type(input, " 2")
+    expect(confirm).toBeDisabled()
+  })
+
+  it("refuse une saisie vide, même pour un titre qui s'y réduit", async () => {
+    // « ^ » est un diacritique : la comparaison l'efface.
+    const { user, input, confirm } = renderTitled("^")
+    expect(confirm).toBeDisabled()
+
+    await user.type(input, " ")
+    expect(confirm).toBeDisabled()
   })
 
   it("propose la suspension à la place d'un examen suspendable", async () => {

@@ -75,3 +75,38 @@ export function isHostBridgeRejection(event: ErrorEvent): boolean {
       HOST_BRIDGE_REJECTION.test(v.value ?? ""),
   )
 }
+
+// Le parseur de pile du SDK rend le code sans fichier (console, script injecté
+// par un outil d'automatisation) en `<anonymous>`, et l'origine d'un `eval` en
+// chaîne vide. Une frame de notre bundle porte toujours son URL. Les fonctions
+// natives (`JSON.parse (<anonymous>)`) sont aussi `<anonymous>`, mais sans
+// numéro de ligne : une pile faite uniquement de natives ne prouve rien et
+// reste visible (NOMAQBANQ-39, NOMAQBANQ-3B).
+const hasNoFile = (filename: string | undefined) =>
+  !filename || filename === "<anonymous>"
+
+export function isInjectedScriptRejection(event: ErrorEvent): boolean {
+  const values = event.exception?.values ?? []
+  return values.some((v) => {
+    const frames = v.stacktrace?.frames ?? []
+    return (
+      v.mechanism?.type === UNHANDLED_REJECTION &&
+      frames.every((f) => hasNoFile(f.filename)) &&
+      frames.some((f) => f.lineno !== undefined)
+    )
+  })
+}
+
+// Un navigateur sans interface bâti sur Deno (Obscura) exécute notre bundle
+// dans un DOM incomplet : ses frames internes (`<obscura:bootstrap>`,
+// `ext:core/…`) n'existent dans aucun navigateur d'utilisateur (NOMAQBANQ-3C).
+const HEADLESS_RUNTIME_FRAME = /^(<obscura:|ext:)/
+
+export function isHeadlessRuntimeError(event: ErrorEvent): boolean {
+  const values = event.exception?.values ?? []
+  return values.some((v) =>
+    (v.stacktrace?.frames ?? []).some((f) =>
+      HEADLESS_RUNTIME_FRAME.test(f.filename ?? ""),
+    ),
+  )
+}

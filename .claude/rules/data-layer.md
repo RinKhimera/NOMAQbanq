@@ -219,6 +219,19 @@ of null (reading 'parentNode')`, script inline du streaming React) causés par
   (`.js` hors de `app:///_next/`, ou schéma d'extension). Même consigne : ne
   pas l'élargir sans preuve dans l'événement brut — un rejet dont toute la pile
   est notre bundle reste visible.
+- **Rejet d'un script injecté, filtré** : un script collé dans la console ou
+  injecté par un outil d'automatisation (agent de navigation pilotant l'admin)
+  rejette avec une pile sans aucun fichier (NOMAQBANQ-39, NOMAQBANQ-3B).
+  `isInjectedScriptRejection` le droppe sur triple condition : rejet non géré,
+  aucune frame avec fichier, au moins une frame avec numéro de ligne (une
+  fonction native est aussi `<anonymous>`, mais sans ligne : une pile de
+  natives seules reste visible). Le `removeChild` de React qui suit un
+  `<body>` réécrit par un tel script n'est PAS filtré (signature commune aux
+  vrais bogues) : lire le premier instantané DOM du replay, puis archiver.
+- **Navigateur sans interface, filtré** : `isHeadlessRuntimeError` droppe
+  toute erreur dont la pile porte une frame interne d'Obscura ou de Deno
+  (`<obscura:…`, `ext:…`), absente de tout navigateur d'utilisateur
+  (NOMAQBANQ-3C).
 - **Erreur d'hydratation par nœud injecté** : React 19 ne saute un nœud
   étranger du `<body>` que si sa balise diffère de celle attendue ; un `<div>`
   injecté par une extension avant l'hydratation est pris pour le nôtre →

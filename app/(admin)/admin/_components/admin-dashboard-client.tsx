@@ -119,7 +119,7 @@ export function AdminDashboardClient({
         ]}
       />
 
-      <div className="grid items-start gap-3 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         <DashboardPanel
           eyebrow="Revenus"
           title="Revenus quotidiens"
@@ -134,10 +134,7 @@ export function AdminDashboardClient({
             }))}
           />
         </DashboardPanel>
-        <ActivityFeed activities={recentActivity} />
-      </div>
-
-      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <ActivityFeed activities={recentActivity} className="lg:row-span-2" />
         <DashboardPanel
           eyebrow="Banque"
           title="Questions par domaine"
@@ -153,13 +150,14 @@ export function AdminDashboardClient({
             </Link>
           </Button>
         </DashboardPanel>
-        <div className="flex flex-col gap-3">
-          <QuickActions onManualPaymentClick={() => setManual(true)} />
-          <AlertsPanel
-            expiringAccess={expiringAccess}
-            failedClientsCount={failedClientsCount}
-          />
-        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <QuickActions onManualPaymentClick={() => setManual(true)} />
+        <AlertsPanel
+          expiringAccess={expiringAccess}
+          failedClientsCount={failedClientsCount}
+        />
       </div>
 
       <ManualPaymentFlow
