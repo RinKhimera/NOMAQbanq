@@ -114,6 +114,20 @@ paths:
   compositeur et son retour, copie, création ou réouverture) ; fil d'Ariane
   `ExamBreadcrumb` (`examens/_components/`), commun aux écrans d'examen.
 
+## Tableau de bord
+
+- **Disposition** (`admin-dashboard-client.tsx`) : une grille
+  `lg:grid-cols-2 lg:grid-rows-[auto_1fr]` porte Revenus, le fil d'activité
+  (`lg:row-span-2`) et Questions par domaine, dans cet ordre de DOM ; une
+  seconde porte Actions rapides et Alertes. Sans `items-start` : la rangée
+  `1fr` absorbe l'écart de hauteur entre le fil et la colonne de gauche, le
+  blanc reste dans une carte. Des rangées indépendantes de deux colonnes
+  rouvrent un vide sous la carte la plus courte (#389).
+- **Une carte étirée centre son état vide** : `className="flex-1"` sur
+  l'`EmptyState` compact, sinon il reste collé en haut.
+- **`loading.tsx` reprend la même grille** : une rangée ajoutée à la page
+  s'ajoute au squelette.
+
 ## Chiffres clés
 
 `StatBand` (catalogue de `design-system.md`), pas de cartes à icône et

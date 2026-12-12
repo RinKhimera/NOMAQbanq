@@ -198,6 +198,12 @@ Les liens de détail (panneaux admin, pages de résultats, paiement, profil)
 gardent le prefetch par défaut : volume négligeable, à mesurer après
 déploiement avant toute extension. Un nouveau lien suit la règle de sa surface.
 
+## Voir un squelette au navigateur
+
+Charger la page dans un contexte **sans JavaScript** (Playwright :
+`newContext({ javaScriptEnabled: false, storageState })`) : le contenu diffusé
+ne remplace plus le squelette, qui reste affiché et se mesure.
+
 ## Couverture
 
 Les squelettes sont du balisage sans logique : les ajouter à `coverage.exclude`
