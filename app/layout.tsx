@@ -58,6 +58,15 @@ export const metadata: Metadata = {
   authors: [{ name: "NOMAQbanq" }],
   creator: "NOMAQbanq",
   publisher: "NOMAQbanq",
+  // iOS transforme en liens les numéros, courriels, dates et adresses écrits
+  // en texte, avant l'hydratation, d'où un mismatch (NOMAQBANQ-3E). Une
+  // coordonnée cliquable se rend donc en lien `tel:` / `mailto:` explicite.
+  formatDetection: {
+    telephone: false,
+    email: false,
+    date: false,
+    address: false,
+  },
   openGraph: {
     ...SITE_OPEN_GRAPH,
     url: SITE_URL,

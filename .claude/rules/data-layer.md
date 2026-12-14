@@ -239,6 +239,19 @@ of null (reading 'parentNode')`, script inline du streaming React) causés par
   identiques, `<div>` vide en tête de `<body>` absent du HTML de prod, souvent
   sur un chargement `back_forward` lent (NOMAQBANQ-1E, 2026-11-03). Ce n'est pas
   un bug applicatif : archiver, ne pas filtrer.
+- **Hydration — coordonnée en texte sur iOS** : iOS enveloppe un numéro de
+  téléphone écrit en texte dans un lien `tel:` avant l'hydratation → mismatch
+  (NOMAQBANQ-3E, FAQ) ; courriels, dates et adresses subissent le même sort
+  selon le navigateur. Les quatre détections sont coupées pour tout le site
+  (`formatDetection` de `app/layout.tsx`) : une coordonnée qui doit être
+  cliquable se rend en lien `tel:` / `mailto:` explicite.
+- **Traduction automatique de la page** : Google Traduction remplace les
+  nœuds de texte par des `<font>` ; au rendu suivant React lève `insertBefore`
+  ou `removeChild` (signature dans le replay : `<html class="translated-ltr">`).
+  La zone `(passation)` l'interdit (`translate="no"` sur son conteneur +
+  `TranslationLock` pour les portails, NOMAQBANQ-3D) : un écran d'erreur en
+  plein examen chronométré coûte plus qu'une interface non traduite. Ailleurs,
+  la traduction reste permise : archiver, ne pas filtrer.
 - **Méthode JavaScript récente côté client** : `tsconfig` (`lib: esnext`) laisse
   passer une méthode que les vieux navigateurs n'ont pas, et rien ne la comble
   au build. `toSorted` est polyfillé par `lib/polyfills.ts`, appliqué dans
