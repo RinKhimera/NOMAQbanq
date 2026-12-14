@@ -58,6 +58,20 @@ export const metadata: Metadata = {
   authors: [{ name: "NOMAQbanq" }],
   creator: "NOMAQbanq",
   publisher: "NOMAQbanq",
+  // iOS transforme en liens les numéros, courriels, dates et adresses écrits
+  // en texte, avant l'hydratation, d'où un mismatch (NOMAQBANQ-3E). Une
+  // coordonnée cliquable se rend donc en lien `tel:` / `mailto:` explicite.
+  formatDetection: {
+    telephone: false,
+    email: false,
+    date: false,
+    address: false,
+  },
+  // Un traducteur de page remplace les nœuds de texte par ses propres
+  // balises : au rendu suivant, React ne retrouve plus ses nœuds et lève
+  // `insertBefore` / `removeChild` (NOMAQBANQ-3D). La balise retire l'offre de
+  // Chrome, `translate="no"` sur <html> couvre les autres traducteurs.
+  other: { google: "notranslate" },
   openGraph: {
     ...SITE_OPEN_GRAPH,
     url: SITE_URL,
@@ -99,6 +113,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
+      translate="no"
       className={`${sourceSerif.variable} ${plexSans.variable} ${plexMono.variable}`}
       suppressHydrationWarning
     >
