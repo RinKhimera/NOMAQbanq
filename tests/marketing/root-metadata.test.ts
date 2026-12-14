@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { metadata } from "@/app/layout"
+import RootLayout, { metadata } from "@/app/layout"
 
 vi.mock("next/font/google", () => {
   const font = () => ({ variable: "font" })
@@ -15,5 +15,17 @@ describe("métadonnées racine", () => {
       date: false,
       address: false,
     })
+  })
+})
+
+describe("traduction automatique du navigateur", () => {
+  it("est interdite sur tout le document", () => {
+    const html = RootLayout({ children: null })
+
+    expect(html.props.translate).toBe("no")
+  })
+
+  it("n'est pas proposée par Chrome", () => {
+    expect(metadata.other).toEqual({ google: "notranslate" })
   })
 })
