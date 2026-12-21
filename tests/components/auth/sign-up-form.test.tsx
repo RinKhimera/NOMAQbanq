@@ -49,4 +49,16 @@ describe("SignUpForm", () => {
 
     expect(await screen.findByTestId("auth-error-alert")).toBeInTheDocument()
   })
+
+  it("rend la main quand la requête Google n'aboutit pas", async () => {
+    signInSocial.mockRejectedValue(new TypeError("Failed to fetch"))
+    render(<SignUpForm />)
+
+    await userEvent.click(screen.getByTestId("auth-google"))
+
+    expect(await screen.findByTestId("auth-error-alert")).toHaveTextContent(
+      "Connexion perdue",
+    )
+    expect(screen.getByTestId("auth-google")).toBeEnabled()
+  })
 })

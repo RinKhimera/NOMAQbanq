@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { setAccountPassword } from "@/features/users/actions"
 import { authClient } from "@/lib/auth-client"
-import { mapAuthError } from "@/lib/auth-errors"
+import { callAuth, mapAuthError } from "@/lib/auth-errors"
 import { callAction } from "@/lib/safe-action"
 import {
   type ChangePasswordFormValues,
@@ -108,11 +108,13 @@ const ChangePasswordForm = ({ onDone }: { onDone?: () => void }) => {
   })
 
   const onSubmit = async (values: ChangePasswordFormValues) => {
-    const { error } = await authClient.changePassword({
-      currentPassword: values.currentPassword,
-      newPassword: values.newPassword,
-      revokeOtherSessions: true,
-    })
+    const { error } = await callAuth(() =>
+      authClient.changePassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+        revokeOtherSessions: true,
+      }),
+    )
     if (error) {
       toast.error(mapAuthError(error).message)
       return

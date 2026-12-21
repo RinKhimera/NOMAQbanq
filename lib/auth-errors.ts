@@ -1,3 +1,5 @@
+import { NETWORK_ERROR_MESSAGE } from "@/lib/safe-action"
+
 // Mapping centralisé des erreurs Better Auth (client) → messages FR.
 // `error.code` est la clé UPPER_SNAKE renvoyée par le client ; `error.status`
 // porte le code HTTP (429 sur rate-limit). Le `kind` pilote l'UI des forms.
@@ -18,11 +20,48 @@ interface AuthErrorInput {
 
 const GENERIC = "Une erreur est survenue. Veuillez réessayer."
 
+const NETWORK_ERROR_CODE = "NETWORK_ERROR"
+
+interface AuthNetworkError {
+  code: typeof NETWORK_ERROR_CODE
+  message: string
+  status: 0
+}
+
+export const isAuthNetworkError = (
+  error: AuthErrorInput | null | undefined,
+): error is AuthNetworkError => error?.code === NETWORK_ERROR_CODE
+
+// Le client Better Auth résout `{ error }` sur une réponse HTTP en erreur, mais
+// REJETTE quand la requête n'aboutit pas (hors ligne, requête bloquée par une
+// extension). Tout appel `authClient.*` attendu dans un gestionnaire passe par
+// ici : le rejet devient un `{ error }` que les gardes existants lisent.
+export async function callAuth<T>(
+  fn: () => Promise<T>,
+): Promise<T | { data: null; error: AuthNetworkError }> {
+  try {
+    return await fn()
+  } catch {
+    return {
+      data: null,
+      error: {
+        code: NETWORK_ERROR_CODE,
+        message: NETWORK_ERROR_MESSAGE,
+        status: 0,
+      },
+    }
+  }
+}
+
 export function mapAuthError(
   error: AuthErrorInput | null | undefined,
 ): MappedAuthError {
   const code = error?.code
   const status = error?.status
+
+  if (isAuthNetworkError(error)) {
+    return { kind: "generic", message: NETWORK_ERROR_MESSAGE }
+  }
 
   if (code === "EMAIL_NOT_VERIFIED") {
     return {

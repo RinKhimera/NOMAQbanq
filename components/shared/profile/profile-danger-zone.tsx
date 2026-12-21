@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { deleteMyAccount } from "@/features/users/actions"
 import { authClient } from "@/lib/auth-client"
+import { callAuth } from "@/lib/auth-errors"
 import { callAction } from "@/lib/safe-action"
 
 export const ProfileDangerZone = ({ email }: { email: string }) => {
@@ -26,7 +27,7 @@ export const ProfileDangerZone = ({ email }: { email: string }) => {
     }
     // Le compte est supprimé côté serveur : rediriger même si le signOut
     // échoue (la session ne survivra pas côté serveur de toute façon)
-    await authClient.signOut().catch(() => {})
+    await callAuth(() => authClient.signOut())
     router.replace("/compte-supprime")
   }
 

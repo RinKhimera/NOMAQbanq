@@ -8,7 +8,7 @@ import { StatusPill } from "@/components/shared/status-pill"
 import { Button } from "@/components/ui/button"
 import type { LoginMethods } from "@/features/users/dal"
 import { authClient } from "@/lib/auth-client"
-import { mapAuthError } from "@/lib/auth-errors"
+import { callAuth, mapAuthError } from "@/lib/auth-errors"
 import { ProfileRow } from "./profile-section"
 
 type Props = {
@@ -46,10 +46,12 @@ export const ProfileLoginMethods = ({
 
   const linkGoogle = async () => {
     setRequesting(true)
-    const { error } = await authClient.linkSocial({
-      provider: "google",
-      callbackURL: profilePath,
-    })
+    const { error } = await callAuth(() =>
+      authClient.linkSocial({
+        provider: "google",
+        callbackURL: profilePath,
+      }),
+    )
     if (error) {
       toast.error(mapAuthError(error).message)
       setRequesting(false)
@@ -59,10 +61,11 @@ export const ProfileLoginMethods = ({
 
   const unlinkGoogle = async () => {
     if (!methods.google.linked) return
+    const { accountId } = methods.google
     setRequesting(true)
-    const { error } = await authClient.unlinkAccount({
-      accountId: methods.google.accountId,
-    })
+    const { error } = await callAuth(() =>
+      authClient.unlinkAccount({ accountId }),
+    )
     setRequesting(false)
     if (error) {
       const code = (error as { code?: string }).code
@@ -89,7 +92,9 @@ export const ProfileLoginMethods = ({
 
   const resendVerification = async () => {
     setRequesting(true)
-    const { error } = await authClient.sendVerificationEmail({ email })
+    const { error } = await callAuth(() =>
+      authClient.sendVerificationEmail({ email }),
+    )
     setRequesting(false)
     if (error) {
       toast.error(mapAuthError(error).message)

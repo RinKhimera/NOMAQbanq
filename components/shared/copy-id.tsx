@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
 
 /** Identifiant en mono, copié d'un clic. */
 export const CopyId = ({ id }: { id: string }) => {
@@ -10,8 +11,14 @@ export const CopyId = ({ id }: { id: string }) => {
     <button
       type="button"
       aria-label="Copier l'identifiant"
-      onClick={() => {
-        void navigator.clipboard?.writeText(id)
+      onClick={async () => {
+        // Refusée hors contexte sécurisé, sans permission ou sans focus.
+        try {
+          await navigator.clipboard.writeText(id)
+        } catch {
+          toast.error("Copie impossible. Sélectionnez l'identifiant à la main.")
+          return
+        }
         setCopied(true)
         setTimeout(() => setCopied(false), 1400)
       }}

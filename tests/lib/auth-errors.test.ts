@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { mapAuthError } from "@/lib/auth-errors"
+import { callAuth, isAuthNetworkError, mapAuthError } from "@/lib/auth-errors"
+import { NETWORK_ERROR_MESSAGE } from "@/lib/safe-action"
 
 describe("mapAuthError", () => {
   it("classe EMAIL_NOT_VERIFIED", () => {
@@ -42,5 +43,34 @@ describe("mapAuthError", () => {
     expect(mapAuthError({ code: "WHATEVER" }).kind).toBe("generic")
     expect(mapAuthError(null).kind).toBe("generic")
     expect(mapAuthError(undefined).message).toBeTruthy()
+  })
+})
+
+describe("callAuth", () => {
+  it("rend tel quel le résultat d'un appel qui aboutit", async () => {
+    const result = { data: { ok: true }, error: null }
+
+    await expect(callAuth(async () => result)).resolves.toBe(result)
+  })
+
+  it("convertit un rejet réseau en erreur lisible par mapAuthError", async () => {
+    const { data, error } = await callAuth(async () => {
+      throw new TypeError("Failed to fetch")
+    })
+
+    expect(data).toBeNull()
+    expect(isAuthNetworkError(error)).toBe(true)
+    expect(error.message).toBe(NETWORK_ERROR_MESSAGE)
+    expect(mapAuthError(error)).toEqual({
+      kind: "generic",
+      message: NETWORK_ERROR_MESSAGE,
+    })
+  })
+
+  it("ne prend pas une erreur HTTP pour un rejet réseau", () => {
+    expect(isAuthNetworkError({ code: "TOO_MANY_REQUESTS", status: 429 })).toBe(
+      false,
+    )
+    expect(isAuthNetworkError(null)).toBe(false)
   })
 })

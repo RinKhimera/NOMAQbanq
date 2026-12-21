@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
-import { type MappedAuthError, mapAuthError } from "@/lib/auth-errors"
+import { type MappedAuthError, callAuth, mapAuthError } from "@/lib/auth-errors"
 import { type SignInFormValues, signInSchema } from "@/schemas/auth"
 
 export const SignInForm = () => {
@@ -42,11 +42,13 @@ export const SignInForm = () => {
 
   const onSubmit = async (values: SignInFormValues) => {
     setError(null)
-    const { error: signInError } = await authClient.signIn.email({
-      email: values.email,
-      password: values.password,
-      rememberMe: true,
-    })
+    const { error: signInError } = await callAuth(() =>
+      authClient.signIn.email({
+        email: values.email,
+        password: values.password,
+        rememberMe: true,
+      }),
+    )
 
     if (signInError) {
       const mapped = mapAuthError(signInError)
@@ -70,15 +72,17 @@ export const SignInForm = () => {
 
   const handleGoogle = async () => {
     setIsGoogleLoading(true)
-    const { error: googleError } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/tableau-de-bord",
-      // Sans elle, une erreur du callback OAuth (compte suspendu…) atterrit
-      // sur la page d'erreur brute de Better Auth.
-      errorCallbackURL: "/connexion",
-    })
+    const { error: googleError } = await callAuth(() =>
+      authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/tableau-de-bord",
+        // Sans elle, une erreur du callback OAuth (compte suspendu…) atterrit
+        // sur la page d'erreur brute de Better Auth.
+        errorCallbackURL: "/connexion",
+      }),
+    )
     if (googleError) {
-      toast.error(googleError.message ?? "Échec de la connexion avec Google")
+      toast.error(mapAuthError(googleError).message)
       setIsGoogleLoading(false)
     }
   }

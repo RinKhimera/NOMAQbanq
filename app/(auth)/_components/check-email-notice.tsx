@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { StatusCard } from "@/components/shared/status-card"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
-import { mapAuthError } from "@/lib/auth-errors"
+import { callAuth, mapAuthError } from "@/lib/auth-errors"
 
 const RESEND_COOLDOWN_SECONDS = 45
 
@@ -31,10 +31,12 @@ export function CheckEmailNotice({ email, mode }: CheckEmailNoticeProps) {
 
   const handleResend = async () => {
     setIsResending(true)
-    const { error } = await authClient.sendVerificationEmail({
-      email,
-      callbackURL: "/tableau-de-bord",
-    })
+    const { error } = await callAuth(() =>
+      authClient.sendVerificationEmail({
+        email,
+        callbackURL: "/tableau-de-bord",
+      }),
+    )
     setIsResending(false)
 
     if (error) {

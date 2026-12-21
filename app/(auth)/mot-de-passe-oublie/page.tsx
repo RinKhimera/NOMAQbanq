@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import { callAuth } from "@/lib/auth-errors"
 import {
   type ForgotPasswordFormValues,
   forgotPasswordSchema,
@@ -33,10 +34,12 @@ export default function ForgotPasswordPage() {
   })
 
   const onSubmit = async (values: ForgotPasswordFormValues) => {
-    const { error } = await authClient.requestPasswordReset({
-      email: values.email,
-      redirectTo: "/reinitialiser-mot-de-passe",
-    })
+    const { error } = await callAuth(() =>
+      authClient.requestPasswordReset({
+        email: values.email,
+        redirectTo: "/reinitialiser-mot-de-passe",
+      }),
+    )
 
     if (error) {
       toast.error(error.message ?? "Une erreur est survenue")
