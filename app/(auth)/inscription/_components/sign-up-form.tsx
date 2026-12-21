@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
-import { type MappedAuthError, mapAuthError } from "@/lib/auth-errors"
+import { type MappedAuthError, callAuth, mapAuthError } from "@/lib/auth-errors"
 import { type SignUpFormValues, signUpSchema } from "@/schemas/auth"
 
 export const SignUpForm = () => {
@@ -38,12 +38,14 @@ export const SignUpForm = () => {
 
   const onSubmit = async (values: SignUpFormValues) => {
     setError(null)
-    const { error: signUpError } = await authClient.signUp.email({
-      name: values.name,
-      email: values.email,
-      password: values.password,
-      callbackURL: "/tableau-de-bord",
-    })
+    const { error: signUpError } = await callAuth(() =>
+      authClient.signUp.email({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        callbackURL: "/tableau-de-bord",
+      }),
+    )
 
     if (signUpError) {
       setError(mapAuthError(signUpError))
@@ -57,11 +59,13 @@ export const SignUpForm = () => {
 
   const handleGoogle = async () => {
     setIsGoogleLoading(true)
-    const { error: googleError } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/tableau-de-bord",
-      errorCallbackURL: "/connexion",
-    })
+    const { error: googleError } = await callAuth(() =>
+      authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/tableau-de-bord",
+        errorCallbackURL: "/connexion",
+      }),
+    )
     if (googleError) {
       setError(mapAuthError(googleError))
       setIsGoogleLoading(false)

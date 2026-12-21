@@ -1,12 +1,10 @@
 "use client"
 
 import { LogOut } from "lucide-react"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
 import { UserAvatar } from "@/components/shared/user-avatar"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { authClient } from "@/lib/auth-client"
+import { useSignOut } from "@/hooks/use-sign-out"
 import type { SessionUser } from "@/lib/session-user"
 
 /**
@@ -15,14 +13,7 @@ import type { SessionUser } from "@/lib/session-user"
  * d'hydratation, `.claude/rules/loading-ui.md`).
  */
 export const ShellUser = ({ user }: { user: SessionUser }) => {
-  const router = useRouter()
-  const [signingOut, setSigningOut] = useState(false)
-
-  const handleSignOut = async () => {
-    setSigningOut(true)
-    await authClient.signOut()
-    router.push("/connexion")
-  }
+  const { signOut: handleSignOut, signingOut } = useSignOut()
 
   return (
     <div className="border-line flex items-center gap-2.5 border-t px-2 pt-3 pb-1">

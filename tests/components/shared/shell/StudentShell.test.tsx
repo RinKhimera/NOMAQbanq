@@ -2,10 +2,12 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
+import { toast } from "sonner"
 import { describe, expect, it, vi } from "vitest"
 import { StudentShell } from "@/components/shared/shell/student-shell"
 import type { MyAccess } from "@/features/payments/dal"
 import { authClient } from "@/lib/auth-client"
+import { NETWORK_ERROR_MESSAGE } from "@/lib/safe-action"
 import type { SessionUser } from "@/lib/session-user"
 
 const push = vi.fn()
@@ -32,6 +34,7 @@ vi.mock("next/navigation", () => ({
   usePathname: vi.fn(),
   useRouter: () => ({ push }),
 }))
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 vi.mock("next-themes", () => ({
   useTheme: () => ({ setTheme: vi.fn() }),
 }))
@@ -204,6 +207,20 @@ describe("StudentShell", () => {
 
     expect(authClient.signOut).toHaveBeenCalledOnce()
     expect(push).toHaveBeenCalledWith("/connexion")
+  })
+
+  it("reste sur la page quand la déconnexion n'atteint pas le serveur", async () => {
+    vi.mocked(authClient.signOut).mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    )
+    renderShell("/tableau-de-bord")
+    const button = screen.getByRole("button", { name: "Se déconnecter" })
+
+    await userEvent.click(button)
+
+    expect(push).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith(NETWORK_ERROR_MESSAGE)
+    expect(button).toBeEnabled()
   })
 
   describe("menu sous 1024 px", () => {

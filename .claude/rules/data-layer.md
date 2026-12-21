@@ -151,8 +151,12 @@ Les règles métier des examens et de la banque de questions vivent dans
   try/catch dans la transition, ou `.catch` sur toute chaîne `.then` d'effet
   (toujours sortir du skeleton). Le moteur quiz traite tout throw de callback
   comme `{ ok: false }` (rollback) et sérialise les envois de réponses par
-  question ; les toasts vivent dans les callbacks des pages. `authClient.*` ne
-  throw pas (résout `{ error }`) → lire le retour, pas de `callAction`.
+  question ; les toasts vivent dans les callbacks des pages. `authClient.*`
+  résout `{ error }` sur une réponse en erreur mais REJETTE quand la requête
+  n'aboutit pas (NOMAQBANQ-3G) : tout appel attendu dans un
+  gestionnaire passe par `callAuth(() => authClient.x(…))`
+  (`lib/auth-errors.ts`), qui rend le rejet en `{ error }` lisible par
+  `mapAuthError` ; pas de `callAction`.
 - **ESLint `react-hooks/purity`** (échoue `bun run check`) : pas de `Date.now()`
   ni `new Date()` argless dans le corps de rendu d'un composant (même un Server
   Component async) → extraire l'horloge dans un helper au scope module.

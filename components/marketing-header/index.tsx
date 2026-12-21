@@ -2,7 +2,7 @@
 
 import { LayoutDashboard, LogOut, Menu } from "lucide-react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Logo } from "@/components/shared/logo"
 import ThemeToggle from "@/components/shared/theme-toggle"
@@ -18,8 +18,8 @@ import {
 import { Sheet, SheetTrigger } from "@/components/ui/sheet"
 import { HEADER_NAV } from "@/constants"
 import { useMounted } from "@/hooks/use-mounted"
+import { useSignOut } from "@/hooks/use-sign-out"
 import { useCurrentUser } from "@/hooks/useCurrentUser"
-import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 import { MobileMenu } from "./mobile-menu"
 import { navCurrent } from "./nav-current"
@@ -32,12 +32,8 @@ export const MarketingHeader = () => {
   // pendant l'hydratation produit deux arbres DOM différents.
   const showUser = useMounted() && isAuthenticated
   const pathname = usePathname()
-  const router = useRouter()
 
-  const handleSignOut = async () => {
-    await authClient.signOut()
-    router.push("/connexion")
-  }
+  const { signOut: handleSignOut } = useSignOut()
 
   useEffect(() => {
     if (!isUserMenuOpen) return

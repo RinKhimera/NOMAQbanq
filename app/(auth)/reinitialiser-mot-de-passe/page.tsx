@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import { callAuth } from "@/lib/auth-errors"
 import { cn } from "@/lib/utils"
 import {
   type ResetPasswordFormValues,
@@ -38,10 +39,12 @@ function ResetPasswordContent() {
   const onSubmit = async (values: ResetPasswordFormValues) => {
     if (!token) return
 
-    const { error } = await authClient.resetPassword({
-      newPassword: values.password,
-      token,
-    })
+    const { error } = await callAuth(() =>
+      authClient.resetPassword({
+        newPassword: values.password,
+        token,
+      }),
+    )
 
     if (error) {
       toast.error(error.message ?? "Échec de la réinitialisation")
