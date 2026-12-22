@@ -81,6 +81,7 @@ import { NBSP, formatDeadline, formatLongDate } from "@/lib/format"
 import { callAction } from "@/lib/safe-action"
 import { TOUCH_SIZE } from "@/lib/touch-target"
 import { cn } from "@/lib/utils"
+import { EmphasisTextarea } from "./emphasis-textarea"
 import {
   type FormImage,
   MAX_OPTIONS,
@@ -1071,10 +1072,10 @@ export const QuestionForm = ({
             id={STEP_ID.explication}
             n={4}
             title="Explication"
-            description="Affichée dans la correction et en mode tuteur. Numérotez les appels de références : [1], [1-3]. 20 000 caractères au plus."
+            description="Affichée dans la correction et en mode tuteur. Numérotez les appels de références : [1], [1-3]. Gras, italique et souligné s'ajoutent avec les boutons. 20 000 caractères au plus."
           >
             <div className="flex flex-col gap-1.5">
-              <Textarea
+              <EmphasisTextarea
                 rows={8}
                 value={values.explanation}
                 aria-label="Explication"
@@ -1084,9 +1085,9 @@ export const QuestionForm = ({
                   undefined
                 }
                 data-testid="explanation-input"
-                onChange={(e) => {
+                onValueChange={(explanation) => {
                   setFormatUndo(null)
-                  setValues((v) => ({ ...v, explanation: e.target.value }))
+                  setValues((v) => ({ ...v, explanation }))
                 }}
                 onPaste={onExplanationPaste}
                 placeholder="La clé est B, car…"

@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SkeletonText } from "@/components/ui/skeleton-patterns"
+import { statementParagraphs } from "@/features/questions/paragraphs"
 import { type AnswerOutcome, classify } from "@/lib/score"
 import { TONE_TEXT, type Tone } from "@/lib/tone"
 import { cn } from "@/lib/utils"
@@ -216,14 +217,22 @@ export const QuestionCard = ({
         </header>
 
         <div className="flex flex-col gap-5 px-5 pt-6 pb-5">
-          <p
-            className={cn(
-              "font-serif text-lg leading-[1.65] text-pretty",
-              variant === "default" && "line-clamp-3 text-base",
-            )}
-          >
-            {question.question}
-          </p>
+          {variant === "default" ? (
+            <p className="line-clamp-3 font-serif text-base text-pretty">
+              {question.question}
+            </p>
+          ) : (
+            <div
+              data-testid="question-statement"
+              className="flex flex-col gap-3 font-serif text-lg leading-[1.65] text-pretty"
+            >
+              {statementParagraphs(question.question).map((paragraph, i) => (
+                <p key={i} className="whitespace-pre-line">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          )}
 
           {showImages && (
             <QuestionImageGallery

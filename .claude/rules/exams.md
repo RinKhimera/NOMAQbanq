@@ -306,3 +306,8 @@ colonne)` dans le WHERE des canaux de
   best-effort ; soft = médias CONSERVÉS (encore servis en passation/correction :
   `exams/dal` ne filtre pas `deletedAt`, c'est voulu). Audit/GC des orphelins :
   `bun run audit:medias` (dry-run ; `--purge` explicite ; exige `s3:ListBucket`).
+- **Emphase de l'explication** (`features/questions/emphasis.ts`) : marqueurs
+  `**`, `*`, `__` gardés dans le texte enregistré. Toute nouvelle surface passe
+  par `CorrectionExplanation`, ou par `stripEmphasis` si elle n'affiche pas
+  d'emphase (l'export JSON reste brut, exprès). Jamais d'emphase dans un choix : une réponse se compare au texte
+  exact de l'option.

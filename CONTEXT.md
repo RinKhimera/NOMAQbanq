@@ -99,6 +99,12 @@ La marque `[n]`, `[n-m]`, `[n,m]` ou leurs chaînes (`[n][m]`) dans le texte
 d'une explication, qui renvoie à la référence de même numéro.
 _Avoid_ : citation (désigne la source elle-même), renvoi, note
 
+**Emphase** :
+Le gras, l'italique ou le souligné qu'un admin pose sur un passage d'une
+explication, sans en changer les mots.
+_Avoid_ : mise en forme (terme de la normalisation), formatage, texte enrichi,
+surlignage (geste de l'étudiant sur l'énoncé)
+
 **Normalisation** :
 La remise en forme d'un texte collé, qui touche aux espaces, aux coupures, à la
 numérotation et au découpage en références, sans jamais changer un mot du

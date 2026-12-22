@@ -39,6 +39,58 @@ describe("QuestionCard", () => {
     })
   })
 
+  describe("énoncé", () => {
+    const statement = (question: string) => {
+      render(
+        <QuestionCard
+          variant="exam"
+          question={{ ...mockQuestion, question }}
+        />,
+      )
+      return [
+        ...screen.getByTestId("question-statement").querySelectorAll("p"),
+      ].map((p) => p.textContent)
+    }
+
+    it("une ligne vide sépare deux paragraphes, un retour simple est gardé, les bords sont rognés", () => {
+      expect(
+        statement(
+          " Une femme de 22 ans.\nTA 120/80.\n \t\nQuel est le diagnostic ?\n\t\n",
+        ),
+      ).toEqual([
+        "Une femme de 22 ans.\nTA 120/80.",
+        "Quel est le diagnostic ?",
+      ])
+    })
+
+    it("une phrase coupée : tous les retours simples valent des espaces, pas les lignes vides", () => {
+      expect(
+        statement(
+          "Un homme se présente à \n\tvotre clinique.\nIl tousse.\r\n\r\nQue faire ?",
+        ),
+      ).toEqual([
+        "Un homme se présente à votre clinique. Il tousse.",
+        "Que faire ?",
+      ])
+    })
+
+    it("un énoncé d'une ligne tient dans un seul paragraphe", () => {
+      expect(statement(mockQuestion.question)).toEqual([mockQuestion.question])
+    })
+
+    it("l'extrait de la liste reste compact", () => {
+      render(
+        <QuestionCard
+          variant="default"
+          question={{ ...mockQuestion, question: "Un.\n\nDeux." }}
+        />,
+      )
+      const excerpt = screen.getByText(/Un\./)
+      expect(excerpt).toHaveClass("line-clamp-3")
+      expect(excerpt).not.toHaveClass("whitespace-pre-line")
+    })
+  })
+
   describe("Variant: exam", () => {
     it("numérote la question sur le total de la série", () => {
       render(

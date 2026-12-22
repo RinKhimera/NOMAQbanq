@@ -87,7 +87,7 @@ describe("ExportQuestionsButton", () => {
   })
 
   it("JSON : le fichier contient les questions chargées", async () => {
-    const questions = [row()]
+    const questions = [row({ explanation: "**Parce** que." })]
     mocks.loadQuestionsForExport.mockResolvedValue(questions)
     await exportAs(/JSON/)
 
@@ -102,7 +102,9 @@ describe("ExportQuestionsButton", () => {
   })
 
   it("Excel : une ligne par question, options manquantes vides", async () => {
-    mocks.loadQuestionsForExport.mockResolvedValue([row()])
+    mocks.loadQuestionsForExport.mockResolvedValue([
+      row({ explanation: "**Parce** que." }),
+    ])
     await exportAs(/Excel/)
 
     await waitFor(() =>
@@ -117,6 +119,7 @@ describe("ExportQuestionsButton", () => {
         "Option C": "C",
         "Option D": "",
         "Clé de réponse": "B",
+        Explication: "Parce que.",
         Références: "UpToDate; Harrison",
         "Avec images": "Oui",
         "Réussite (%)": "",

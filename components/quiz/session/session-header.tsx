@@ -20,7 +20,8 @@ const TIMER: Record<TimeZone, string> = {
  * demande (évaluation gratuite, démo) : en passation, compteurs et fin vivent
  * dans la colonne et la barre d'actions. Elle s'adapte à SA largeur (requêtes
  * de conteneur), sauf la rangée d'outils, qui suit la colonne du navigateur :
- * sous 1024 px elle passe sur une seconde ligne.
+ * sous 1024 px elle passe sur une seconde ligne. Faute de place, le titre se
+ * tronque ; le compteur garde sa largeur.
  */
 export const SessionHeader = ({
   title,
@@ -46,10 +47,10 @@ export const SessionHeader = ({
     >
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] items-center gap-x-2.5 px-3 @min-[680px]:gap-x-5 @min-[680px]:px-5",
+          "grid grid-cols-[minmax(0,auto)_minmax(min-content,1fr)_auto] items-center gap-x-2.5 px-3 @min-[680px]:gap-x-5 @min-[680px]:px-5",
           tools &&
             hasControls &&
-            "lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto_auto]",
+            "lg:grid-cols-[minmax(0,auto)_minmax(min-content,1fr)_auto_auto]",
         )}
       >
         <div className="flex h-14 min-w-0 items-center gap-2.5">

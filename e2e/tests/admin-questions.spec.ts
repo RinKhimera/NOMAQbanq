@@ -55,6 +55,19 @@ test.describe("Admin — Questions", () => {
     )
   })
 
+  test("l'emphase de l'explication s'annule avec Ctrl+Z", async ({ page }) => {
+    await page.goto("/admin/questions/nouvelle")
+    const field = page.getByTestId("explanation-input")
+    await field.fill("La clé est B.")
+    await field.evaluate((el: HTMLTextAreaElement) =>
+      el.setSelectionRange(3, 6),
+    )
+    await page.getByTestId("btn-emphasis-bold").click()
+    await expect(field).toHaveValue("La **clé** est B.")
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(field).toHaveValue("La clé est B.")
+  })
+
   test("la création d'une question ouvre son détail", async ({ page }) => {
     await questionsPage.goto()
     await questionsPage.waitForReady()

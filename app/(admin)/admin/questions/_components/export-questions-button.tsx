@@ -18,6 +18,7 @@ import type {
   QuestionExportRow as ExportQuestion,
   QuestionSelection,
 } from "@/features/questions/dal"
+import { stripEmphasis } from "@/features/questions/emphasis"
 import {
   downloadBlob,
   downloadCsv,
@@ -93,7 +94,7 @@ export function ExportQuestionsButton({
       "Option D": q.options[3] || "",
       "Option E": q.options[4] || "",
       "Clé de réponse": q.correctAnswer,
-      Explication: q.explanation,
+      Explication: stripEmphasis(q.explanation),
       Domaine: q.domain,
       "Objectif CMC": q.objectifCMC,
       Références: q.references.join("; "),

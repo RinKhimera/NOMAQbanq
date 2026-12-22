@@ -26,6 +26,42 @@ describe("CorrectionExplanation", () => {
     expect(paragraphs[1].textContent).toBe("Second.")
   })
 
+  it("affiche le gras, l'italique et le souligné sans leurs marqueurs", () => {
+    const { container } = render(
+      <CorrectionExplanation
+        explanation={"La **clé** est *B*, __jamais__ C.\n\nEssai STAR*D."}
+        references={[]}
+      />,
+    )
+    expect(screen.getByText("clé").closest("strong")).not.toBeNull()
+    expect(screen.getByText("B").closest("em")).not.toBeNull()
+    expect(screen.getByText("jamais").closest("u")).not.toBeNull()
+    const [first, second] = container.querySelectorAll("p")
+    expect(first.textContent).toBe("La clé est B, jamais C.")
+    expect(second.textContent).toBe("Essai STAR*D.")
+  })
+
+  it("un appel reste cliquable dans une emphase", () => {
+    render(
+      <CorrectionExplanation
+        explanation="**La glycémie monte [2].**"
+        references={REFS}
+      />,
+    )
+    expect(screen.getByTestId("citation").closest("strong")).not.toBeNull()
+    const bubble = openCitation("Voir la référence 2")
+    expect(within(bubble).getByText("Source B")).toBeInTheDocument()
+  })
+
+  it("du HTML saisi reste du texte", () => {
+    const html = "<b>x</b> <script>alert(1)</script>"
+    const { container } = render(
+      <CorrectionExplanation explanation={html} references={[]} />,
+    )
+    expect(container.querySelector("b, script")).toBeNull()
+    expect(container.textContent).toBe(html)
+  })
+
   it("un appel simple ouvre une bulle avec la référence visée", () => {
     render(
       <CorrectionExplanation

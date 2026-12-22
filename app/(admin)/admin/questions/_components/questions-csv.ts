@@ -1,4 +1,5 @@
 import type { QuestionExportRow } from "@/features/questions/dal"
+import { stripEmphasis } from "@/features/questions/emphasis"
 import {
   CARE_DIMENSION_INFO,
   PHYSICIAN_ACTIVITY_INFO,
@@ -40,7 +41,7 @@ export const questionsCsvLines = (questions: QuestionExportRow[]): string[] => [
       q.options[3] ? csvQuote(q.options[3]) : "",
       q.options[4] ? csvQuote(q.options[4]) : "",
       csvQuote(q.correctAnswer),
-      csvQuote(q.explanation),
+      csvQuote(stripEmphasis(q.explanation)),
       csvQuote(q.domain),
       csvQuote(q.objectifCMC),
       q.careDimension
