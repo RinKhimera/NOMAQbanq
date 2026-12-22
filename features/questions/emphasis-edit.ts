@@ -2,10 +2,11 @@ import {
   EMPHASIS_MARKER,
   type EmphasisKind,
   type EmphasisMatch,
+  WORD_CHAR,
   kindsOfRun,
   matchEmphasis,
-  splitParagraphs,
 } from "./emphasis"
+import { splitParagraphs } from "./paragraphs"
 
 /** Remplacement unique à appliquer au texte, et sélection à poser ensuite. */
 export type EmphasisEdit = {
@@ -18,8 +19,6 @@ export type EmphasisEdit = {
 
 type Range = { start: number; end: number }
 type Splice = { at: number; remove: number; insert: string }
-
-const WORD = /[\p{L}\p{N}]/u
 
 /** Emphases du texte entier, en positions absolues. */
 function matchesOf(text: string): EmphasisMatch[] {
@@ -80,10 +79,15 @@ const unwrap = ({ kind, open, close }: EmphasisMatch): Splice[] =>
     insert: "",
   }))
 
+function wholeWords(text: string, { start, end }: Range): Range {
+  while (start > 0 && WORD_CHAR.test(text[start - 1])) start--
+  while (end < text.length && WORD_CHAR.test(text[end])) end++
+  return { start, end }
+}
+
 /**
- * Passage étendu à ce qui rend l'emphase valide : le mot qui le précède sans
- * espace, et
- * toute emphase qu'il chevauche ou touche (les marqueurs se croiseraient ou
+ * Passage étendu à ce qui rend l'emphase valide : les mots entiers à ses bords,
+ * et toute emphase qu'il chevauche ou touche (les marqueurs se croiseraient ou
  * se colleraient).
  */
 function wrappable(
@@ -94,7 +98,9 @@ function wrappable(
   let { start, end } = passage
   for (let settled = false; !settled;) {
     settled = true
-    while (start > 0 && WORD.test(text[start - 1])) start--
+    const words = wholeWords(text, { start, end })
+    start = words.start
+    end = words.end
     for (const m of matches) {
       const from = m.open.start
       const to = m.close.end
@@ -142,10 +148,8 @@ function toggleAtCaret(
   matches: EmphasisMatch[],
 ): EmphasisEdit {
   const marker = EMPHASIS_MARKER[kind]
-  const around = matches.find((m) => surrounds(m, { start: caret, end: caret }))
-  const match = matches.find(
-    (m) => m.kind === kind && surrounds(m, { start: caret, end: caret }),
-  )
+  const here = { start: caret, end: caret }
+  const match = matches.find((m) => m.kind === kind && surrounds(m, here))
   if (match) {
     // En fin de passage, la frappe est terminée : sortir sans rien retirer.
     if (/^[*_]*$/.test(text.slice(caret, match.close.start))) {
@@ -158,12 +162,24 @@ function toggleAtCaret(
         selectionEnd: out,
       }
     }
-    return toEdit(text, unwrap(match), { start: caret, end: caret })
+    return toEdit(text, unwrap(match), here)
+  }
+
+  // Contre un mot ou une emphase, des marqueurs vides ne vaudraient rien :
+  // l'emphase porte alors sur ce mot ou ce passage.
+  const touched = matches.find(
+    (m) => m.open.start === caret || m.close.end === caret,
+  )
+  const target = touched
+    ? { start: touched.open.end, end: touched.close.start }
+    : wholeWords(text, here)
+  if (target.start < target.end) {
+    return toggleEmphasis(text, target.start, target.end, kind)
   }
 
   const left = /(\*+|_+)?$/.exec(text.slice(0, caret))![0]
   const right = /^(\*+|_+)?/.exec(text.slice(caret))![0]
-  if (!around && left === right && kindsOfRun(left).includes(kind)) {
+  if (left === right && kindsOfRun(left).includes(kind)) {
     const at = caret - marker.length
     return {
       from: at,

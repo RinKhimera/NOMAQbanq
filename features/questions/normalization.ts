@@ -14,7 +14,7 @@
  * Ce que les règles ne peuvent pas trancher est signalé par `diagnoseCorrection`.
  */
 import { stripEmphasis } from "./emphasis"
-import { MID_SENTENCE_BREAK } from "./statement"
+import { MID_SENTENCE_BREAK } from "./paragraphs"
 
 export type Correction = { explanation: string; references: string[] }
 
@@ -119,8 +119,21 @@ function attachIsolatedCitations(text: string): string {
   return lines.join("\n")
 }
 
+/** Appel seul dans son emphase (`**[1]**`) : l'espace casserait le marqueur. */
+function isEmphasizedCitation(text: string, at: number): boolean {
+  const marker = /(?:\*{1,3}|__)$/.exec(text.slice(0, at))?.[0]
+  return (
+    marker !== undefined &&
+    text.slice(text.indexOf("]", at) + 1).startsWith(marker)
+  )
+}
+
 export function normalizeExplanation(text: string): string {
-  return tidy(attachIsolatedCitations(tidy(text))).replace(GLUED_CITATION, " ")
+  return tidy(attachIsolatedCitations(tidy(text))).replace(
+    GLUED_CITATION,
+    (_, offset: number, whole: string) =>
+      isEmphasizedCitation(whole, offset) ? "" : " ",
+  )
 }
 
 /** Partie sûre d'une référence : jamais de découpage ni de jointure de lignes. */

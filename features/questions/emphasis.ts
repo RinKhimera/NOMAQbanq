@@ -1,11 +1,12 @@
 /**
  * Emphase d'une explication (`CONTEXT.md`) : `**gras**`, `*italique*`,
  * `__souligné__`, combinables. Un marqueur ne vaut que s'il est ouvert et fermé
- * dans le même paragraphe et collé au texte qu'il entoure ; il ne s'ouvre pas
- * au milieu d'un mot (« STAR*D »). Tout autre `*` ou `_` est du texte.
+ * dans le même paragraphe et collé au texte qu'il entoure ; au milieu d'un mot
+ * (« STAR*D »), il n'ouvre ni ne ferme rien. Tout autre `*` ou `_` est du texte.
  *
  * Module pur, chargé côté étudiant : l'édition vit dans `emphasis-edit.ts`.
  */
+import { splitParagraphs } from "./paragraphs"
 
 export type EmphasisKind = "bold" | "italic" | "underline"
 
@@ -29,8 +30,7 @@ type Run = {
 export type EmphasisMatch = { kind: EmphasisKind; open: Run; close: Run }
 
 const RUN = /\*+|_+/g
-const WORD = /[\p{L}\p{N}]/u
-const PARAGRAPH_BREAK = /(\n\s*\n)/
+export const WORD_CHAR = /[\p{L}\p{N}]/u
 
 /** Emphases que peut porter une suite de marqueurs, la plus courte d'abord. */
 export function kindsOfRun(run: string): EmphasisKind[] {
@@ -53,7 +53,7 @@ export function matchEmphasis(paragraph: string): EmphasisMatch[] {
     const after = paragraph[end] ?? " "
     let kinds = kindsOfRun(found[0])
 
-    if (/\S/.test(before)) {
+    if (/\S/.test(before) && !WORD_CHAR.test(after)) {
       while (kinds.length > 0) {
         const at = pending.findLastIndex((p) => kinds.includes(p.kind))
         if (at === -1) break
@@ -68,7 +68,7 @@ export function matchEmphasis(paragraph: string): EmphasisMatch[] {
         kinds = kinds.filter((k) => k !== kind)
       }
     }
-    if (/\S/.test(after) && !WORD.test(before)) {
+    if (/\S/.test(after) && !WORD_CHAR.test(before)) {
       pending.push(...kinds.map((kind) => ({ kind, run })))
     }
   }
@@ -124,9 +124,6 @@ export function parseEmphasis(paragraph: string): EmphasisSegment[] {
   push(paragraph.slice(from))
   return segments
 }
-
-/** Paragraphes et séparateurs alternés : les rejoindre redonne le texte. */
-export const splitParagraphs = (text: string) => text.split(PARAGRAPH_BREAK)
 
 /** Texte sans ses marqueurs interprétés, pour un support sans emphase. */
 export const stripEmphasis = (text: string) =>

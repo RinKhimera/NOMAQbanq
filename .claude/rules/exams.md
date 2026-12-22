@@ -309,5 +309,5 @@ colonne)` dans le WHERE des canaux de
 - **Emphase de l'explication** (`features/questions/emphasis.ts`) : marqueurs
   `**`, `*`, `__` gardés dans le texte enregistré. Toute nouvelle surface passe
   par `CorrectionExplanation`, ou par `stripEmphasis` si elle n'affiche pas
-  d'emphase. Jamais d'emphase dans un choix : une réponse se compare au texte
+  d'emphase (l'export JSON reste brut, exprès). Jamais d'emphase dans un choix : une réponse se compare au texte
   exact de l'option.

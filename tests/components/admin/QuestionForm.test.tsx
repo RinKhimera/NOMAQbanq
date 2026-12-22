@@ -267,14 +267,17 @@ describe("QuestionForm — emphase de l'explication", () => {
     expect(field).toHaveValue(expected)
   })
 
-  it("Ctrl+Alt+B et Ctrl+Maj+B restent au navigateur", async () => {
-    const user = userEvent.setup()
-    const field = openExplanation("La clé.")
-    field.focus()
-    field.setSelectionRange(0, 2)
-    await user.keyboard("{Control>}{Alt>}b{/Alt}{Shift>}b{/Shift}{/Control}")
-    expect(field).toHaveValue("La clé.")
-  })
+  it.each(["{Alt>}b{/Alt}", "{Shift>}b{/Shift}"])(
+    "Ctrl avec %s reste au navigateur",
+    async (keys) => {
+      const user = userEvent.setup()
+      const field = openExplanation("La clé.")
+      field.focus()
+      field.setSelectionRange(0, 2)
+      await user.keyboard(`{Control>}${keys}{/Control}`)
+      expect(field).toHaveValue("La clé.")
+    },
+  )
 })
 
 describe("QuestionForm — formulaire incomplet", () => {

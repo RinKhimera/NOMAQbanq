@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   type EmphasisKind,
   parseEmphasis,
-  splitParagraphs,
   stripEmphasis,
 } from "@/features/questions/emphasis"
 import { toggleEmphasis } from "@/features/questions/emphasis-edit"
+import { splitParagraphs } from "@/features/questions/paragraphs"
 
 const apply = (
   text: string,
@@ -46,7 +46,7 @@ describe("toggleEmphasis", () => {
     ["marqueurs sélectionnés avec le mot", "[**clé**]", "bold", "[clé]"],
     ["partie d'un passage marqué", "**la [clé] B**", "bold", "la [clé] B"],
     ["début du mot", "hyper[kaliémie]", "bold", "**[hyperkaliémie]**"],
-    ["fin du mot libre", "[hyper]kaliémie", "bold", "**[hyper]**kaliémie"],
+    ["fin du mot", "[hyper]kaliémie", "bold", "**[hyperkaliémie]**"],
     ["absorbe un passage marqué", "[a **b** c]", "bold", "**[a b c]**"],
     ["prolonge un passage", "**a [b** c]", "bold", "**[a b c]**"],
     ["ne croise pas", "*a [b* c]", "bold", "**[*a b* c]**"],
@@ -69,6 +69,12 @@ describe("toggleEmphasis", () => {
     expect(toggle("La [] est", "bold")).toBe("La **[]** est")
     expect(toggle("La **[]** est", "bold")).toBe("La [] est")
     expect(toggle("La **[]** est", "italic")).toBe("La ***[]*** est")
+  })
+
+  it("sans sélection, contre un mot ou une emphase : porte sur ce mot ou ce passage", () => {
+    expect(toggle("hyper[]kaliémie", "bold")).toBe("**[hyperkaliémie]**")
+    expect(toggle("La clé[] est", "bold")).toBe("La **[clé]** est")
+    expect(toggle("La **clé B**[] est", "italic")).toBe("La ***[clé B]*** est")
   })
 
   it("curseur en fin de passage : en sort ; au milieu : retire l'emphase", () => {

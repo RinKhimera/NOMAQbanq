@@ -49,9 +49,15 @@ describe("parseEmphasis", () => {
     expect(read(text)).toEqual([`:${text}`])
   })
 
-  it("s'ouvre après une apostrophe et se ferme avant la fin d'un mot", () => {
+  it("s'ouvre après une apostrophe", () => {
     expect(read("l'*accord*")).toEqual([":l'", "I:accord"])
-    expect(read("**hyper**kaliémie")).toEqual(["B:hyper", ":kaliémie"])
+  })
+
+  it("un marqueur au milieu d'un mot ne ferme rien", () => {
+    expect(read("*L'essai STAR*D est positif*")).toEqual([
+      "I:L'essai STAR*D est positif",
+    ])
+    expect(read("**hyper**kaliémie")).toEqual([":**hyper**kaliémie"])
   })
 
   it("traverse un retour simple", () => {

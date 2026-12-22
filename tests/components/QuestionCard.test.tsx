@@ -66,7 +66,7 @@ describe("QuestionCard", () => {
     it("une phrase coupée : tous les retours simples valent des espaces, pas les lignes vides", () => {
       expect(
         statement(
-          "Un homme se présente à\nvotre clinique.\nIl tousse.\r\n\r\nQue faire ?",
+          "Un homme se présente à \n\tvotre clinique.\nIl tousse.\r\n\r\nQue faire ?",
         ),
       ).toEqual([
         "Un homme se présente à votre clinique. Il tousse.",

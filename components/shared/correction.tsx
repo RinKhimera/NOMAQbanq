@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { parseEmphasis } from "@/features/questions/emphasis"
+import { paragraphsOf } from "@/features/questions/paragraphs"
 import { cn } from "@/lib/utils"
 
 /**
@@ -166,7 +167,7 @@ export function CorrectionExplanation({
   className?: string
 }) {
   const refs = references ?? []
-  const paragraphs = explanation.split(/\n\s*\n/).filter((p) => p.trim() !== "")
+  const paragraphs = paragraphsOf(explanation).filter((p) => p.trim() !== "")
 
   return (
     <div className={cn("space-y-3", className)}>
