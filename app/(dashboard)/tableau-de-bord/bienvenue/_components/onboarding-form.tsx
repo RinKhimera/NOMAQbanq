@@ -27,6 +27,7 @@ import {
   USERNAME_MAX,
   USERNAME_MIN,
 } from "@/features/users/schemas"
+import { useMounted } from "@/hooks/use-mounted"
 import { callAction } from "@/lib/safe-action"
 import { UserFormValues, userFormSchema } from "@/schemas/user"
 import { OnboardingStepper } from "./onboarding-stepper"
@@ -55,6 +56,7 @@ export const OnboardingForm = ({
     mode: "onChange",
   })
   const { isSubmitting } = form.formState
+  const isMounted = useMounted()
   // eslint-disable-next-line react-hooks/incompatible-library
   const bioLength = (form.watch("bio") ?? "").length
 
@@ -102,6 +104,7 @@ export const OnboardingForm = ({
 
         <Form {...form}>
           <form
+            method="post"
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col gap-5"
             noValidate
@@ -193,6 +196,7 @@ export const OnboardingForm = ({
               type="submit"
               size="lg"
               className="w-full"
+              disabled={!isMounted}
               aria-disabled={isSubmitting}
               onClick={guardDoubleSubmit}
             >
