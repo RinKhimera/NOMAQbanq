@@ -13,6 +13,8 @@
  *   en silence à l'enregistrement.
  * Ce que les règles ne peuvent pas trancher est signalé par `diagnoseCorrection`.
  */
+import { stripEmphasis } from "./emphasis"
+import { MID_SENTENCE_BREAK } from "./statement"
 
 export type Correction = { explanation: string; references: string[] }
 
@@ -36,11 +38,13 @@ const MCC_FOOTER =
 
 const CITATION_BODY = String.raw`\d+(?:[ \t]*[-–][ \t]*\d+)?(?:[ \t]*,[ \t]*\d+(?:[ \t]*[-–][ \t]*\d+)?)*`
 const CITATION = new RegExp(String.raw`\[(${CITATION_BODY})\]`, "g")
+// Marqueurs d'emphase accolés à un appel : `**mot**[1]`, `**[1]**`.
+const MARKERS = String.raw`(?:\*{1,3}|__)*`
 const ISOLATED_CITATION_LINE = new RegExp(
-  String.raw`^(?:\[${CITATION_BODY}\])+$`,
+  String.raw`^${MARKERS}(?:\[${CITATION_BODY}\])+${MARKERS}$`,
 )
 const GLUED_CITATION = new RegExp(
-  String.raw`(?<=[\p{L}\p{N}])(?=\[${CITATION_BODY}\])`,
+  String.raw`(?<=[\p{L}\p{N}]${MARKERS})(?=\[${CITATION_BODY}\])`,
   "gu",
 )
 
@@ -393,7 +397,10 @@ function diagnoseReference(
   }
   if (
     explanation !== "" &&
-    sameText(collapse(normalizeExplanation(text)), collapse(explanation))
+    sameText(
+      collapse(stripEmphasis(normalizeExplanation(text))),
+      collapse(explanation),
+    )
   ) {
     at(
       "same-as-explanation",
@@ -423,7 +430,9 @@ function diagnoseExplanation(
   const at = (code: FormatIssueCode, message: string) =>
     issues.push({ code, field: "explanation", message })
 
-  if ((explanation.match(/[\p{Ll},]\n[\p{Ll}(]/gu)?.length ?? 0) >= 2) {
+  if (
+    (explanation.match(new RegExp(MID_SENTENCE_BREAK, "gu"))?.length ?? 0) >= 2
+  ) {
     at(
       "pdf-line-breaks",
       "L'explication semble coupée par des retours à la ligne de PDF, au milieu des phrases.",
@@ -457,7 +466,7 @@ export function diagnoseCorrection({
   explanation,
   references,
 }: Correction): FormatIssue[] {
-  const text = normalizeExplanation(explanation)
+  const text = stripEmphasis(normalizeExplanation(explanation))
   const filled = references
     .map((entry, index) => ({ entry, index }))
     .filter(({ entry }) => tidy(entry) !== "")

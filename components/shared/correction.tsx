@@ -1,19 +1,22 @@
 "use client"
 
 import Image from "next/image"
+import { Fragment, type ReactNode } from "react"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { parseEmphasis } from "@/features/questions/emphasis"
 import { cn } from "@/lib/utils"
 
 /**
  * Rendu de la correction d'une question (explication, références, images
  * d'explication), partagé par le quiz et l'admin. Affiche ce qui est stocké et
- * n'interprète que deux conventions : une ligne vide sépare deux paragraphes,
- * et `[n]`, `[n-m]`, `[n,m]` sont des appels de citation vers la référence de
- * même position (base 1). Seule entorse : une référence qui porte déjà son
+ * n'interprète que trois conventions : une ligne vide sépare deux paragraphes,
+ * `[n]`, `[n-m]`, `[n,m]` sont des appels de citation vers la référence de même
+ * position (base 1), et l'explication porte des marqueurs d'emphase
+ * (`features/questions/emphasis.ts`). Seule entorse : une référence qui porte déjà son
  * numéro n'en reçoit pas un second (voir `carriesOwnNumber`). L'habillage
  * reste à la surface appelante.
  */
@@ -38,13 +41,13 @@ function resolveCitation(body: string, count: number): number[] | null {
   return [...numbers].sort((a, b) => a - b)
 }
 
-function parseParagraph(paragraph: string, count: number): Segment[] {
+function parseCitations(text: string, count: number): Segment[] {
   const segments: Segment[] = []
   let last = 0
-  for (const match of paragraph.matchAll(CITATION)) {
+  for (const match of text.matchAll(CITATION)) {
     const numbers = resolveCitation(match[1], count)
     if (match.index > last) {
-      segments.push({ kind: "text", text: paragraph.slice(last, match.index) })
+      segments.push({ kind: "text", text: text.slice(last, match.index) })
     }
     segments.push(
       numbers
@@ -53,10 +56,64 @@ function parseParagraph(paragraph: string, count: number): Segment[] {
     )
     last = match.index + match[0].length
   }
-  if (last < paragraph.length) {
-    segments.push({ kind: "text", text: paragraph.slice(last) })
+  if (last < text.length) {
+    segments.push({ kind: "text", text: text.slice(last) })
   }
   return segments
+}
+
+function CitedText({
+  text,
+  references,
+}: {
+  text: string
+  references: readonly string[]
+}) {
+  return parseCitations(text, references.length).map((segment, i) => {
+    if (segment.kind === "text") return segment.text
+    if (segment.kind === "unresolved") {
+      return (
+        <span key={i} className="whitespace-nowrap">
+          {segment.text}
+        </span>
+      )
+    }
+    return (
+      <Citation
+        key={i}
+        text={segment.text}
+        numbers={segment.numbers}
+        references={references}
+      />
+    )
+  })
+}
+
+function EmphasizedText({
+  paragraph,
+  references,
+}: {
+  paragraph: string
+  references: readonly string[]
+}) {
+  return parseEmphasis(paragraph).map((segment, i) => {
+    let content: ReactNode = (
+      <CitedText text={segment.text} references={references} />
+    )
+    // Trait plein : le pointillé est réservé aux appels de citation.
+    if (segment.underline) {
+      content = (
+        <u className="underline decoration-solid underline-offset-2">
+          {content}
+        </u>
+      )
+    }
+    if (segment.italic) content = <em>{content}</em>
+    if (segment.bold) {
+      content = <strong className="font-semibold">{content}</strong>
+    }
+    return <Fragment key={i}>{content}</Fragment>
+  })
 }
 
 function Citation({
@@ -118,24 +175,7 @@ export function CorrectionExplanation({
           key={i}
           className="leading-relaxed wrap-break-word whitespace-pre-line"
         >
-          {parseParagraph(paragraph, refs.length).map((segment, j) => {
-            if (segment.kind === "text") return segment.text
-            if (segment.kind === "unresolved") {
-              return (
-                <span key={j} className="whitespace-nowrap">
-                  {segment.text}
-                </span>
-              )
-            }
-            return (
-              <Citation
-                key={j}
-                text={segment.text}
-                numbers={segment.numbers}
-                references={refs}
-              />
-            )
-          })}
+          <EmphasizedText paragraph={paragraph} references={refs} />
         </p>
       ))}
 

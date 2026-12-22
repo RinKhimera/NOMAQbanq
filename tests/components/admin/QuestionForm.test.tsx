@@ -233,6 +233,50 @@ describe("QuestionForm — édition", () => {
   })
 })
 
+describe("QuestionForm — emphase de l'explication", () => {
+  const openExplanation = (explanation: string) => {
+    openEdit(filled({ explanation }))
+    return screen.getByTestId<HTMLTextAreaElement>("explanation-input")
+  }
+
+  it("un bouton marque la sélection, l'aperçu la montre, un second clic la libère", async () => {
+    const user = userEvent.setup()
+    const field = openExplanation("La clé est B.")
+    field.setSelectionRange(3, 6)
+    await user.click(screen.getByRole("button", { name: "Gras" }))
+
+    expect(field).toHaveValue("La **clé** est B.")
+    expect(field).toHaveFocus()
+    expect([field.selectionStart, field.selectionEnd]).toEqual([5, 8])
+    expect(screen.getByText("clé").closest("strong")).not.toBeNull()
+
+    await user.click(screen.getByRole("button", { name: "Gras" }))
+    expect(field).toHaveValue("La clé est B.")
+  })
+
+  it.each([
+    ["{Control>}b{/Control}", "**La** clé."],
+    ["{Meta>}i{/Meta}", "*La* clé."],
+    ["{Control>}u{/Control}", "__La__ clé."],
+  ])("le raccourci %s pose l'emphase", async (keys, expected) => {
+    const user = userEvent.setup()
+    const field = openExplanation("La clé.")
+    field.focus()
+    field.setSelectionRange(0, 2)
+    await user.keyboard(keys)
+    expect(field).toHaveValue(expected)
+  })
+
+  it("Ctrl+Alt+B et Ctrl+Maj+B restent au navigateur", async () => {
+    const user = userEvent.setup()
+    const field = openExplanation("La clé.")
+    field.focus()
+    field.setSelectionRange(0, 2)
+    await user.keyboard("{Control>}{Alt>}b{/Alt}{Shift>}b{/Shift}{/Control}")
+    expect(field).toHaveValue("La clé.")
+  })
+})
+
 describe("QuestionForm — formulaire incomplet", () => {
   it("n'envoie rien et passe les vérifications en échec en erreur", async () => {
     const user = userEvent.setup()

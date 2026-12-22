@@ -162,6 +162,16 @@ La stérilisation tubaire en intervalle${NNBSP}! Elle est sûre.`,
     )
   })
 
+  it("conserve l'emphase et voit les appels à travers ses marqueurs", () => {
+    const text =
+      "**La clé**[1] est *B*[2].\n__Jamais__ C.\n**[1-3]**\n\nSuite **a** [1]."
+    const once = normalizeExplanation(text)
+    expect(once).toBe(
+      "**La clé** [1] est *B* [2].\n__Jamais__ C. **[1-3]**\n\nSuite **a** [1].",
+    )
+    expect(normalizeExplanation(once)).toBe(once)
+  })
+
   it("laisse un appel collé à une ponctuation", () => {
     expect(normalizeExplanation("à ce stade.[1-2]")).toBe("à ce stade.[1-2]")
   })
@@ -567,6 +577,15 @@ describe("diagnoseCorrection", () => {
     expect(
       codes("a maladie coronarienne est la cause [1].", ["Source."]),
     ).toEqual([["lowercase-start", "explanation", undefined]])
+  })
+
+  it("l'emphase ne masque ni la minuscule initiale ni les coupures de PDF", () => {
+    expect(codes("**a maladie** est là.", ["Source."])).toEqual([
+      ["lowercase-start", "explanation", undefined],
+    ])
+    expect(codes("La *clé*\nest **b**\npas c.", ["Source."])).toEqual([
+      ["pdf-line-breaks", "explanation", undefined],
+    ])
   })
 
   it("appel au-delà du nombre de références", () => {

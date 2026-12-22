@@ -39,6 +39,17 @@ describe("questionsCsvLines", () => {
   })
 })
 
+describe("questionsCsvLines : emphase", () => {
+  it("retire les marqueurs d'emphase, garde un astérisque isolé", () => {
+    const [parsed] = parse(
+      questionsCsvLines([
+        { ...row, explanation: "**La** *clé* est __B__, essai STAR*D" },
+      ]),
+    )
+    expect(parsed.Explication).toBe("La clé est B, essai STAR*D")
+  })
+})
+
 describe("questionsCsvLines : classement du CMC", () => {
   it("deux colonnes en clair, vides pour une question à classer", () => {
     const [classified, bare] = parse(
