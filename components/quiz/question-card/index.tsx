@@ -218,7 +218,7 @@ export const QuestionCard = ({
 
         <div className="flex flex-col gap-5 px-5 pt-6 pb-5">
           {variant === "default" ? (
-            <p className="line-clamp-3 font-serif text-base leading-[1.65] text-pretty">
+            <p className="line-clamp-3 font-serif text-base text-pretty">
               {question.question}
             </p>
           ) : (

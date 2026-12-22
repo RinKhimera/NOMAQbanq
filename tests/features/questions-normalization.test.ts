@@ -174,7 +174,18 @@ La stérilisation tubaire en intervalle${NNBSP}! Elle est sûre.`,
 
   it("ne sépare pas un appel du marqueur qui l'ouvre", () => {
     expect(normalizeExplanation("__mot__**[1]**")).toBe("__mot__**[1]**")
+    expect(normalizeExplanation("a __b__**[1] voir**")).toBe(
+      "a __b__**[1] voir**",
+    )
     expect(normalizeExplanation("**__mot__**[1]")).toBe("**__mot__** [1]")
+  })
+
+  it("une longue suite d'astérisques se traite sans délai", () => {
+    const stars = "*".repeat(1000)
+    const text = `Titre\n${stars}\nTexte${stars}[1] fin.`
+    expect(normalizeExplanation(text)).toBe(
+      `Titre\n${stars}\nTexte${stars} [1] fin.`,
+    )
   })
 
   it("laisse un appel collé à une ponctuation", () => {

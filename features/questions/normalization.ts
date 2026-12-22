@@ -13,7 +13,7 @@
  *   en silence à l'enregistrement.
  * Ce que les règles ne peuvent pas trancher est signalé par `diagnoseCorrection`.
  */
-import { stripEmphasis } from "./emphasis"
+import { matchAllEmphasis, stripEmphasis } from "./emphasis"
 import { MID_SENTENCE_BREAK } from "./paragraphs"
 
 export type Correction = { explanation: string; references: string[] }
@@ -38,13 +38,15 @@ const MCC_FOOTER =
 
 const CITATION_BODY = String.raw`\d+(?:[ \t]*[-–][ \t]*\d+)?(?:[ \t]*,[ \t]*\d+(?:[ \t]*[-–][ \t]*\d+)?)*`
 const CITATION = new RegExp(String.raw`\[(${CITATION_BODY})\]`, "g")
-// Marqueurs d'emphase accolés à un appel : `**mot**[1]`, `**[1]**`.
-const MARKERS = String.raw`(?:\*{1,3}|__)*`
+// Marqueurs d'emphase accolés à un appel : `**mot**[1]`, `**[1]**`. Un
+// quantificateur dans l'étoile (`\*{1,3}`) rendrait le retour arrière
+// exponentiel sur une ligne de `****…`.
+const MARKERS = String.raw`(?:\*|__)*`
 const ISOLATED_CITATION_LINE = new RegExp(
   String.raw`^${MARKERS}(?:\[${CITATION_BODY}\])+${MARKERS}$`,
 )
 const GLUED_CITATION = new RegExp(
-  String.raw`(?<=[\p{L}\p{N}]${MARKERS})(?=\[${CITATION_BODY}\])`,
+  String.raw`(?=\[${CITATION_BODY}\])(?<=[\p{L}\p{N}]${MARKERS})`,
   "gu",
 )
 
@@ -119,20 +121,12 @@ function attachIsolatedCitations(text: string): string {
   return lines.join("\n")
 }
 
-/** Appel seul dans son emphase (`**[1]**`) : l'espace casserait le marqueur. */
-function isEmphasizedCitation(text: string, at: number): boolean {
-  const marker = /(?:\*{1,3}|__)$/.exec(text.slice(0, at))?.[0]
-  return (
-    marker !== undefined &&
-    text.slice(text.indexOf("]", at) + 1).startsWith(marker)
-  )
-}
-
 export function normalizeExplanation(text: string): string {
-  return tidy(attachIsolatedCitations(tidy(text))).replace(
-    GLUED_CITATION,
-    (_, offset: number, whole: string) =>
-      isEmphasizedCitation(whole, offset) ? "" : " ",
+  const tidied = tidy(attachIsolatedCitations(tidy(text)))
+  // Une espace après le marqueur qui ouvre une emphase l'annulerait.
+  const openings = new Set(matchAllEmphasis(tidied).map((m) => m.open.end))
+  return tidied.replace(GLUED_CITATION, (_, at: number) =>
+    openings.has(at) ? "" : " ",
   )
 }
 

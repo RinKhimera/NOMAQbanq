@@ -3,6 +3,7 @@
 import { Bold, Italic, Underline } from "lucide-react"
 import { type ComponentProps, type KeyboardEvent, useRef } from "react"
 import { flushSync } from "react-dom"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { EmphasisKind } from "@/features/questions/emphasis"
@@ -46,6 +47,12 @@ export const EmphasisTextarea = ({
       kind,
     )
     el.focus()
+    if (!edit) {
+      toast.error(
+        "Un * ou __ isolé, juste à côté, fausserait l'emphase. Retirez-le d'abord.",
+      )
+      return
+    }
     if (edit.from !== edit.to || edit.insert !== "") {
       el.setSelectionRange(edit.from, edit.to)
       // Seule `execCommand` inscrit la modification dans l'historique du

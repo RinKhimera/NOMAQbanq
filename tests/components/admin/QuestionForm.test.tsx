@@ -254,6 +254,17 @@ describe("QuestionForm — emphase de l'explication", () => {
     expect(field).toHaveValue("La clé est B.")
   })
 
+  it("un marqueur isolé voisin : rien ne change, un message l'explique", async () => {
+    const user = userEvent.setup()
+    const field = openExplanation("H. pylori* : FAUX")
+    field.setSelectionRange(3, 9)
+    await user.click(screen.getByRole("button", { name: "Italique" }))
+    expect(field).toHaveValue("H. pylori* : FAUX")
+    expect(toastError).toHaveBeenCalledWith(
+      expect.stringContaining("Retirez-le d'abord"),
+    )
+  })
+
   it.each([
     ["{Control>}b{/Control}", "**La** clé."],
     ["{Meta>}i{/Meta}", "*La* clé."],

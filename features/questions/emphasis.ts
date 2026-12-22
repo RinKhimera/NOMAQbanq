@@ -55,7 +55,8 @@ export function matchEmphasis(paragraph: string): EmphasisMatch[] {
 
     if (/\S/.test(before) && !WORD_CHAR.test(after)) {
       while (kinds.length > 0) {
-        const at = pending.findLastIndex((p) => kinds.includes(p.kind))
+        let at = pending.length - 1
+        while (at >= 0 && !kinds.includes(pending[at].kind)) at--
         if (at === -1) break
         const { kind, run: open } = pending[at]
         // Ce qui s'est ouvert depuis chevaucherait cette emphase : c'est du
@@ -73,6 +74,25 @@ export function matchEmphasis(paragraph: string): EmphasisMatch[] {
     }
   }
   return matches
+}
+
+/** Emphases d'un texte de plusieurs paragraphes, en positions absolues. */
+export function matchAllEmphasis(text: string): EmphasisMatch[] {
+  let offset = 0
+  return splitParagraphs(text).flatMap((part) => {
+    const base = offset
+    offset += part.length
+    const shift = (run: Run): Run => ({
+      ...run,
+      start: run.start + base,
+      end: run.end + base,
+    })
+    return matchEmphasis(part).map((m) => ({
+      kind: m.kind,
+      open: shift(m.open),
+      close: shift(m.close),
+    }))
+  })
 }
 
 const markerLength = (kinds: EmphasisKind[]) =>

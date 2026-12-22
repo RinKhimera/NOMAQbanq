@@ -14,6 +14,7 @@ const apply = (
   kind: EmphasisKind,
 ) => {
   const edit = toggleEmphasis(text, start, end, kind)
+  if (!edit) throw new Error("emphase refusée")
   return {
     text: text.slice(0, edit.from) + edit.insert + text.slice(edit.to),
     start: edit.selectionStart,
@@ -72,10 +73,31 @@ describe("toggleEmphasis", () => {
   })
 
   it("sans sélection, contre un mot ou une emphase : porte sur ce mot ou ce passage", () => {
-    expect(toggle("hyper[]kaliémie", "bold")).toBe("**[hyperkaliémie]**")
-    expect(toggle("La clé[] est", "bold")).toBe("La **[clé]** est")
-    expect(toggle("La **clé B**[] est", "italic")).toBe("La ***[clé B]*** est")
+    expect(toggle("hyper[]kaliémie", "bold")).toBe("**hyper[]kaliémie**")
+    expect(toggle("La clé[] est", "bold")).toBe("La **clé[]** est")
+    expect(toggle("La **clé B**[] est", "italic")).toBe("La ***clé B[]*** est")
   })
+
+  it("curseur après une espace de fin : sort en la laissant derrière", () => {
+    expect(toggle("La **mot []**", "bold")).toBe("La **mot** []")
+    expect(toggle("La ***mot []*** fin", "italic")).toBe("La ***mot*** [] fin")
+  })
+
+  it("ne coupe jamais un appel de citation", () => {
+    const { text } = apply("Voir clé [1-3].", 5, 11, "bold")
+    expect(text).toBe("Voir **clé [1-3]**.")
+    expect(apply("Voir [1].", 6, 6, "bold").text).toBe("Voir **[1]**.")
+  })
+
+  it.each([
+    ["H. pylori* : FAUX", 3, 9, "italic"],
+    ["****Haemophilus", 4, 15, "bold"],
+  ] as const)(
+    "refuse quand un marqueur isolé fausserait « %s »",
+    (text, s, e, kind) => {
+      expect(toggleEmphasis(text, s, e, kind)).toBeNull()
+    },
+  )
 
   it("curseur en fin de passage : en sort ; au milieu : retire l'emphase", () => {
     expect(toggle("La **clé[]** est", "bold")).toBe("La **clé**[] est")
