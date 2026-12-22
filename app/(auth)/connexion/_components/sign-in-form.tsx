@@ -23,6 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { useMounted } from "@/hooks/use-mounted"
 import { authClient } from "@/lib/auth-client"
 import { type MappedAuthError, callAuth, mapAuthError } from "@/lib/auth-errors"
 import { type SignInFormValues, signInSchema } from "@/schemas/auth"
@@ -88,6 +89,7 @@ export const SignInForm = () => {
   }
 
   const isSubmitting = form.formState.isSubmitting
+  const isMounted = useMounted()
 
   if (pendingVerificationEmail) {
     return <CheckEmailNotice email={pendingVerificationEmail} mode="verify" />
@@ -136,6 +138,7 @@ export const SignInForm = () => {
 
       <Form {...form}>
         <form
+          method="post"
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-5"
           noValidate
@@ -192,7 +195,7 @@ export const SignInForm = () => {
             type="submit"
             size="lg"
             className="w-full"
-            disabled={isSubmitting || isGoogleLoading}
+            disabled={!isMounted || isSubmitting || isGoogleLoading}
             data-testid="auth-submit"
           >
             {isSubmitting ? "Connexion…" : "Se connecter"}

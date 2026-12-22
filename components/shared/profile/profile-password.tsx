@@ -70,6 +70,7 @@ const SetPasswordForm = ({ onDone }: { onDone?: () => void }) => {
     <PasswordPanel>
       <Form {...form}>
         <form
+          method="post"
           onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-4"
           noValidate
@@ -128,6 +129,7 @@ const ChangePasswordForm = ({ onDone }: { onDone?: () => void }) => {
     <PasswordPanel note="Vos autres appareils seront déconnectés.">
       <Form {...form}>
         <form
+          method="post"
           onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-4"
           noValidate

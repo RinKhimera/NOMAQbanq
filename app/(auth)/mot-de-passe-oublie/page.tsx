@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { useMounted } from "@/hooks/use-mounted"
 import { authClient } from "@/lib/auth-client"
 import { callAuth } from "@/lib/auth-errors"
 import {
@@ -50,6 +51,7 @@ export default function ForgotPasswordPage() {
   }
 
   const isSubmitting = form.formState.isSubmitting
+  const isMounted = useMounted()
 
   if (submittedEmail) {
     return (
@@ -96,6 +98,7 @@ export default function ForgotPasswordPage() {
     >
       <Form {...form}>
         <form
+          method="post"
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-5"
           noValidate
@@ -125,7 +128,7 @@ export default function ForgotPasswordPage() {
             type="submit"
             size="lg"
             className="w-full"
-            disabled={isSubmitting}
+            disabled={!isMounted || isSubmitting}
             data-testid="auth-submit"
           >
             {isSubmitting ? "Envoi…" : "Envoyer le lien"}

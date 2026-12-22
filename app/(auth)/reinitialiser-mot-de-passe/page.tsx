@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { useMounted } from "@/hooks/use-mounted"
 import { authClient } from "@/lib/auth-client"
 import { callAuth } from "@/lib/auth-errors"
 import { cn } from "@/lib/utils"
@@ -56,6 +57,7 @@ function ResetPasswordContent() {
   }
 
   const isSubmitting = form.formState.isSubmitting
+  const isMounted = useMounted()
   const [password, confirmPassword] = useWatch({
     control: form.control,
     name: ["password", "confirmPassword"],
@@ -103,6 +105,7 @@ function ResetPasswordContent() {
     >
       <Form {...form}>
         <form
+          method="post"
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-5"
           noValidate
@@ -173,7 +176,7 @@ function ResetPasswordContent() {
             type="submit"
             size="lg"
             className="w-full"
-            disabled={isSubmitting}
+            disabled={!isMounted || isSubmitting}
             data-testid="auth-submit"
           >
             {isSubmitting ? "Enregistrement…" : "Enregistrer le mot de passe"}

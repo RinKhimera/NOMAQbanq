@@ -144,6 +144,7 @@ export const InlineEditField = ({
 
       {isEditing ? (
         <form
+          method="post"
           onSubmit={form.handleSubmit(handleSubmit)}
           className="col-span-2 flex min-w-0 flex-col gap-2 max-md:col-span-full"
         >
